@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.3 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.14 e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -8,8 +8,6 @@ O caminho mais rápido é manter os nomes técnicos dos arquivos e substituir
 seu conteúdo visual. **Editar somente `config/client.json` não é suficiente:**
 há textos, cores e nomes de saída fixos nos scripts, indicados abaixo.
 
-<<<<<<< HEAD
-=======
 ## 0. Informações obrigatórias antes de personalizar
 
 **Cada empresa deve fornecer sua própria senha padrão e seu próprio repositório
@@ -74,7 +72,6 @@ ou o canal de atualização da CF, nem declarar a personalização concluída se
 esses dados.** Criar ou publicar um repositório exige instrução do responsável;
 não solicite tokens ou senhas de login pelo chat, use a autenticação das ferramentas.
 
->>>>>>> 50ab61f (Require operational configuration privacy in customization and publishing guides)
 ## 1. Preparar uma cópia independente
 
 Trabalhe em outra pasta ou repositório. Transfira estes itens da raiz do projeto:
@@ -490,6 +487,7 @@ Exemplo de nomes estáveis para o getter `_asset` e para os arquivos anexados
 | Plataforma | Full | QS |
 |---|---|---|
 | Windows x64 | `NovaLink-Windows-Full-install.exe` | `NovaLink-Windows-QS.exe` |
+| Windows x86 (32 bits) | Não disponibilizado | `NovaLink-Windows-QS-x86.exe` |
 | macOS ARM64 | `NovaLink-macOS-Full-arm64.dmg` | `NovaLink-macOS-QS-arm64.dmg` |
 | Android ARM64 | `NovaLink-Android-Full-arm64.apk` | `NovaLink-Android-QS-arm64.apk` |
 
@@ -498,6 +496,13 @@ precisam coincidir **exatamente** com os esperados pelo app. Publique somente
 os sistemas/perfis realmente compilados para a nova marca.
 
 ### Como publicar e testar a primeira atualização
+
+Toda release Windows deve levar **Full x64, QS x64 e QS x86 juntos**, com a
+mesma versão e seus fontes. Inclua o QS x86 no repositório principal de releases
+da marca; não o deixe somente em um preview. Preserve essa exigência em
+`scripts/prepare-release.py` e adapte seus nomes fixos de arquivos à nova marca.
+Esse preparador exige os três binários e os dois ZIPs e gera o diretório
+`dist/releases/<versão>/` com manifesto e hashes para publicação conjunta.
 
 1. Configure o repositório próprio já no primeiro pacote da nova marca, com
    versão inicial como `1.0.0`. Recompile; editar o Git depois não redireciona

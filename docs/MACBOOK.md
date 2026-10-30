@@ -5,6 +5,32 @@ para compilar Full e QS. Os testes de conexão real do piloto Windows continuam
 registrados em `docs/VALIDACAO-WINDOWS.md`; a publicação do código não substitui
 esses testes. Não foi executada uma compilação macOS no Windows.
 
+## Estado atual e novidades a levar para o Mac
+
+Este guia considera os fontes da personalização **1.0.14**. Os DMGs publicados
+até esta revisão continuam em **1.0.2**: eles não recebem recursos novos apenas
+porque o código ou a tag de uma release mudou. Recompile e valide no Mac.
+
+| Recurso | Situação nos fontes atuais |
+|---|---|
+| Marca, dark fixo, servidor/chave bloqueados, versão e Sobre/Licenças | Compartilhados; validar nos dois aplicativos recompilados |
+| Senha padrão incorporada + senha temporária de oito caracteres ou aprovação local | Compartilhados; a padrão não aparece na tela principal |
+| Full com Lembrar senha opcional, recentes e favoritos | Compartilhados; a senha padrão de recebimento não é enviada automaticamente nas conexões de saída |
+| Escala inicial adaptada e preservação de escolhas posteriores | Compartilhado |
+| Consulta de nova versão ao iniciar a interface, botão manual e aviso com decisão do usuário | Compartilhados; seleção de pacote macOS implementada para ARM64 |
+| Download e aplicação interna da atualização | **Windows implementado; macOS ainda precisa da implementação abaixo** |
+| Verificação/início/reparo automático do serviço Full | Implementação atual específica do Windows; não há paridade macOS pronta |
+
+O Full desktop também inclui a alternativa de armazenamento para recentes e
+favoritos quando Documentos está indisponível. Isso precisa ser validado no Mac,
+assim como a persistência de credenciais e as permissões de captura/controle.
+QS continua somente recebendo, disponível com a janela aberta e sem instalação
+de serviço permanente. Não transporte o controle de serviço Windows para o QS.
+
+Para outra empresa, siga primeiro
+[PERSONALIZAR-OUTRA-EMPRESA.md](PERSONALIZAR-OUTRA-EMPRESA.md): solicite senha
+própria e repositório público GitHub próprio, sem reutilizar os valores da CF.
+
 ## Preparar o Mac
 
 Use uma versão de macOS compatível com o Xcode instalado, Terminal nativo e
@@ -91,8 +117,6 @@ A assinatura ad hoc serve para o teste local e não substitui assinatura
 Developer ID e notarização Apple para distribuição. O macOS pode exigir
 autorização para abrir o aplicativo nas configurações de Privacidade e Segurança.
 
-<<<<<<< HEAD
-=======
 ## Validar e publicar a atualização interna
 
 Gere **duas versões reais da nova implementação**, por exemplo A e B, com B
@@ -151,7 +175,6 @@ Não declare atualização interna concluída com um simples download no navegad
 um teste estático ou apenas uma nova compilação. Informe testes pendentes e
 publique somente quando houver instrução explícita para o destino correto.
 
->>>>>>> 50ab61f (Require operational configuration privacy in customization and publishing guides)
 ## Manter o projeto
 
 Antes de recompilar após atualizar o código, execute o setup novamente.

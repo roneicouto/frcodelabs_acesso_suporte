@@ -30,6 +30,7 @@ for pattern in ["libs/portable/src/cf_installer.rs", "src/cf_link.rs", "src/brid
 for folder in ["scripts", "config", "docs", "branding", "vendor"]:
     files.update(path for path in (ROOT / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts)
 files.update([ROOT / "README.md", ROOT / "LICENCE", ROOT / "assets/id_ed25519.pub", ROOT / ".gitignore", ROOT / ".gitattributes"])
+files.update([ROOT / "AGENTS.md"])
 temporary = output.with_suffix(".tmp.zip")
 forbidden_passwords = [config.get('default_receive_password', '')]
 connections = connection_replacements(config, ROOT)

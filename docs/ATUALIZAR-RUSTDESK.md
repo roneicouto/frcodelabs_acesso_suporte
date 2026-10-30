@@ -83,6 +83,25 @@ SP1 não substitui testar a versão recompilada nesse sistema.
 
 ## Publicação e atualização dos clientes instalados
 
+**Toda release Windows deve incluir Full x64, QS x64 e QS x86**, com a mesma
+versão, além dos fontes correspondentes. O QS x86 não deve ficar somente em
+um preview separado. Compile os dois fluxos e prepare o conjunto completo:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1 -SkipBridge
+powershell -ExecutionPolicy Bypass -File scripts/build-windows-x86.ps1
+python scripts/package-source.py
+python scripts/package-source.py --variant qs-x86
+python scripts/prepare-release.py
+```
+
+`prepare-release.py` exige os três executáveis Windows e os dois ZIPs, verifica
+arquiteturas e privacidade dos fontes e prepara `dist/releases/<versão>/`.
+Publique os arquivos desse diretório juntos, inclusive
+`CFLink-Windows-QS-x86.exe`, manifesto e hashes. Os DMGs atuais permanecem
+em 1.0.2 com sua versão real nos labels até serem recompilados no Mac.
+Não substitua um pacote ausente por um binário antigo apenas renomeado.
+
 Gere os fontes públicos com `scripts/package-source.py`: o exportador deixa
 vazios os campos `default_receive_password`, `id_server` e `relay_server`, as
 constantes Rust correspondentes e `assets/id_ed25519.pub`. Ele substitui também

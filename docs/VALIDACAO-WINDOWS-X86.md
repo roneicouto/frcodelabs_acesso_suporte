@@ -1,14 +1,15 @@
 # Testar o CF Link QS no Windows 7 SP1 de 32 bits
 
-Este é um **pacote de teste x86**, adicional ao Full e QS x64. A intenção é
+Este é o **pacote QS x86**, que acompanha Full e QS x64 na release principal
+desde 1.0.14. A intenção é
 suportar Windows 7 SP1; a compatibilidade nesse sistema ainda precisa ser
 confirmada com o executável gerado. Os downloads estáveis x64 continuam disponíveis.
 
 1. Copie/baixe **CFLink-Windows-QS-x86.exe** (ou o nome local
-   `CFLinkQS-1.0.13-x86.exe`) e abra-o no Windows 7 SP1 de 32 bits.
+   `CFLinkQS-1.0.14-x86.exe`) e abra-o no Windows 7 SP1 de 32 bits.
    Não use somente o executável extraído sem `sciter.dll`.
 2. Confira se abre sem erro de DLL ou ponto de entrada, se os acentos aparecem
-   corretamente e se mostra **Versão 1.0.13 · 32 bits**, ID, senha temporária
+   corretamente e se mostra **Versão 1.0.14 · 32 bits**, ID, senha temporária
    de oito caracteres e estado **Pronto para receber suporte**.
 3. No Full x64 de outro computador, conecte ao ID usando a senha temporária.
    Verifique imagem, mouse, teclado e copiar/colar texto.
@@ -20,9 +21,10 @@ confirmada com o executável gerado. Os downloads estáveis x64 continuam dispon
    continuar disponível para novas sessões por esse aplicativo fechado.
 7. Confira que não existe campo para iniciar acesso a outro ID, editor de
    servidor ou instalação de serviço permanente.
-8. Use **Verificar** para testar a consulta HTTPS. O preview não substitui a
-   release estável; uma atualização interna completa precisará de uma próxima
-   versão x86 publicada com versão numérica maior e asset compatível.
+8. Use **Verificar** para testar a consulta HTTPS. O QS x86 1.0.13 do preview
+   deve encontrar o pacote 1.0.14 na release principal. Já na 1.0.14, uma nova
+   atualização depende de uma próxima versão numérica maior com o asset
+   `CFLink-Windows-QS-x86.exe`. Não deve oferecer o pacote x64 nem a si mesma.
 
 Se falhar, informe o passo, a mensagem exata (ou captura), a edição/arquitetura
 do Windows e se o SP1 está instalado. Não envie a senha padrão, chaves privadas

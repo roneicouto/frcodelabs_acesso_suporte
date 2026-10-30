@@ -28,6 +28,10 @@ o conteúdo para impedir que esses valores reapareçam em outro arquivo exportad
 
 ## QS adicional para Windows 32 bits
 
+Desde a release 1.0.14, o QS x86 acompanha sempre o Full x64 e o QS x64 na
+release principal. `python scripts/prepare-release.py` exige os três pacotes
+Windows e os fontes sanitizados antes de preparar a publicação conjunta.
+
 O build x64 continua em `scripts/build-windows.ps1`. Para gerar somente o QS
 x86 baseado em Sciter, use `scripts/build-windows-x86.ps1`, com fontes/cache
 isolados e saída `FRCodeLabsQS-<versão>-x86.exe`. O novo pacote não substitui o

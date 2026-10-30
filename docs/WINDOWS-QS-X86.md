@@ -42,7 +42,7 @@ Para os fontes correspondentes, sem substituir o ZIP histórico da versão x64:
 python scripts/package-source.py --variant qs-x86
 ```
 
-Isso gera `dist/CFLink-1.0.13-qs-x86-source.zip`, incluindo os scripts, template,
+Isso gera `dist/CFLink-1.0.14-qs-x86-source.zip`, incluindo os scripts, template,
 configuração sanitizada e a licença Sciter. Senha padrão, endereços ID/relay,
 constantes operacionais e arquivo de chave pública ficam sem os valores reais
 no ZIP. A compilação usa o JSON e a chave da cópia privada; o instalador mantém
@@ -72,6 +72,13 @@ ficam em `scripts/cf_qs_x86.rs`, `scripts/windows-x86/index.html` e no preparado
 específico. Os hooks e recursos são aplicados somente ao snapshot x86.
 
 ## Atualizações e publicação
+
+Desde 1.0.14, publique o QS x86 junto de Full x64 e QS x64 na release principal.
+O asset estável é `CFLink-Windows-QS-x86.exe`. Depois de gerar os dois ZIPs
+de fontes, execute `python scripts/prepare-release.py`; ele recusa o conjunto
+se faltar qualquer um dos três pacotes Windows. Não mantenha o x86 apenas
+em uma release de preview. O teste real em Windows 7 SP1 permanece obrigatório
+para afirmar compatibilidade com esse sistema.
 
 O nome estável esperado nesta marca é **`CFLink-Windows-QS-x86.exe`**.
 Mantenha os assets x64 existentes (`CFLink-Windows-QS.exe` e
