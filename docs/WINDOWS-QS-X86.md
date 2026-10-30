@@ -42,7 +42,7 @@ Para os fontes correspondentes, sem substituir o ZIP histórico da versão x64:
 python scripts/package-source.py --variant qs-x86
 ```
 
-Isso gera `dist/CFLink-1.0.15-qs-x86-source.zip`, incluindo os scripts, template,
+Isso gera `dist/CFLink-1.0.16-qs-x86-source.zip`, incluindo os scripts, template,
 configuração sanitizada e a licença Sciter. Senha padrão, endereços ID/relay,
 constantes operacionais e arquivo de chave pública ficam sem os valores reais
 no ZIP. A compilação usa o JSON e a chave da cópia privada; o instalador mantém

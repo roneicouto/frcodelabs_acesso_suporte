@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.15 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.16 e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 

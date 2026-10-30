@@ -122,7 +122,7 @@ que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
 preservando a oferta de fontes e a configuração funcional dos instaladores.
 
-A versão de personalização, atualmente `1.0.15`, e a versão base RustDesk, hoje
+A versão de personalização, atualmente `1.0.16`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 
