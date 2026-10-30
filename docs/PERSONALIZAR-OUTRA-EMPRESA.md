@@ -315,9 +315,13 @@ CF Link, e identificadores técnicos/nomes de arquivos não precisam ser trocado
 
 ## 11. Configurar a senha padrão própria no código
 
-Os ZIPs públicos de fontes deixam `default_receive_password` e a constante
-Rust gerada vazios. Informe uma senha própria antes de compilar. O empacotador
-remove a credencial somente da cópia pública, verifica o ZIP e inclui
+Os ZIPs públicos de fontes deixam `default_receive_password`, `id_server`,
+`relay_server`, as constantes Rust correspondentes e `assets/id_ed25519.pub`
+vazios. Informe uma senha própria, os endereços ID/relay e a chave pública do
+servidor antes de compilar. Se for usar o mesmo servidor, solicite esses dados
+ao responsável por um canal separado; o agente deve explicar por que precisa
+deles e nunca solicitar a chave privada. O empacotador remove a configuração
+operacional somente da cópia pública, verifica o ZIP e inclui
 `LEIA-ANTES-DE-COMPILAR.md`; a configuração privada e os binários em uso não
 são modificados. Não desative essa proteção para publicar uma configuração real.
 

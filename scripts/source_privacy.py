@@ -1,37 +1,67 @@
-"""Remove the operational receiving password from distributable sources."""
+"""Remove operational credentials and server settings from public sources."""
 import json
 import re
 import zipfile
+from urllib.parse import urlsplit
 
 BUILD_NOTICE = '''# Antes de compilar estes fontes públicos
 
-A senha padrão de recebimento da operação não é distribuída neste ZIP.
-O campo `default_receive_password` em `config/client.json` e a constante
-`DEFAULT_RECEIVE_PASSWORD` gerada foram deixados vazios intencionalmente.
+A senha padrão, os endereços dos servidores e a chave pública da operação
+não são distribuídos neste ZIP. Em `config/client.json`, os campos
+`default_receive_password`, `id_server` e `relay_server` ficam vazios.
+As constantes Rust correspondentes e `assets/id_ed25519.pub` também ficam vazios.
+Exemplos na documentação usam domínios fictícios `.invalid`.
 
-Para compilar, informe sua própria senha de pelo menos 12 caracteres no JSON
-e execute os scripts de preparação/build indicados no README. A preparação
-recria a constante Rust. Não use uma senha de exemplo conhecida por todos.
+Para compilar, informe seus servidores ID e relay (com as portas), preencha
+o arquivo de chave pública com a chave do seu servidor e defina uma senha
+própria de pelo menos 12 caracteres no JSON. Execute a preparação/build
+indicada no README para recriar as constantes. Não informe a chave privada.
 
 O código das funcionalidades permanece disponível; a credencial de configuração
 precisa ser definida por quem compila. Isso não altera nem remove a senha dos
-executáveis já distribuídos. O ZIP não promete reprodução byte a byte desses
+executáveis já distribuídos. Também não remove endereços ou chaves desses
+executáveis. O ZIP não promete reprodução byte a byte desses
 binários sem a configuração usada na compilação original.
 '''
 
 
-def public_source_bytes(name, data, forbidden_passwords):
+def connection_replacements(config, root):
+    """Read private settings without writing to the build configuration."""
+    replacements = {}
+    for field, example in [('id_server', 'id.example.invalid'),
+                           ('relay_server', 'relay.example.invalid')]:
+        endpoint = config.get(field, '')
+        if endpoint:
+            parsed = urlsplit('//' + endpoint)
+            replacements[endpoint] = example + (f':{parsed.port}' if parsed.port else '')
+            if parsed.hostname:
+                replacements.setdefault(parsed.hostname, 'server.example.invalid')
+    key_path = config.get('public_key_file')
+    if key_path:
+        key = (root / key_path).read_text(encoding='utf-8-sig').strip()
+        if key:
+            replacements[key] = 'PUBLIC_KEY_REQUIRED'
+    return replacements
+
+
+def public_source_bytes(name, data, forbidden_passwords, connections=None):
     normalized = name.replace('\\', '/')
     if normalized.endswith('/config/client.json'):
         config = json.loads(data.decode('utf-8-sig'))
-        if 'default_receive_password' in config:
-            config['default_receive_password'] = ''
-            data = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+        for field in ('default_receive_password', 'id_server', 'relay_server'):
+            if field in config:
+                config[field] = ''
+        data = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     elif normalized.endswith('/upstream/src/cf_link_config.rs'):
-        text = data.decode('utf-8-sig')
-        text = re.sub(r'(?m)^pub const DEFAULT_RECEIVE_PASSWORD:[^\r\n]*;[ \t]*$',
-                      'pub const DEFAULT_RECEIVE_PASSWORD: &str = "";', text)
+        text = '\n'.join(data.decode('utf-8-sig').splitlines()) + '\n'
+        text = re.sub(r'(?m)^pub const (DEFAULT_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*;[ \t]*$',
+                      lambda m: f'pub const {m.group(1)}: &str = "";', text)
         data = text.encode('utf-8')
+    elif normalized.endswith('/assets/id_ed25519.pub'):
+        data = b''
+    for value, replacement in sorted((connections or {}).items(), key=lambda item: -len(item[0])):
+        for encoding in ('utf-8', 'utf-16-le', 'utf-16-be'):
+            data = data.replace(value.encode(encoding), replacement.encode(encoding))
     for password in forbidden_passwords:
         if password and any(password.encode(encoding) in data for encoding in ('utf-8', 'utf-16-le', 'utf-16-be')):
             raise ValueError(f'Operational password still present in source file: {name}')
@@ -46,12 +76,15 @@ def verify_public_zip(path, forbidden_passwords):
             data = archive.read(name)
             normalized = name.replace('\\', '/')
             if normalized.endswith('/config/client.json'):
-                if json.loads(data.decode('utf-8-sig')).get('default_receive_password'):
-                    raise ValueError('Public source configuration contains a receiving password')
+                config = json.loads(data.decode('utf-8-sig'))
+                if any(config.get(field) for field in ('default_receive_password', 'id_server', 'relay_server')):
+                    raise ValueError('Public source configuration contains operational settings')
             if normalized.endswith('/upstream/src/cf_link_config.rs'):
-                match = re.search(r'(?m)^pub const DEFAULT_RECEIVE_PASSWORD:[^\r\n]*=\s*([^;]+);', data.decode('utf-8-sig'))
-                if match and match.group(1).strip() != '""':
-                    raise ValueError('Public generated constant contains a receiving password')
+                matches = re.findall(r'(?m)^pub const (?:DEFAULT_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*=\s*([^;]+);', data.decode('utf-8-sig'))
+                if any(value.strip() != '""' for value in matches):
+                    raise ValueError('Public generated constant contains operational settings')
+            if normalized.endswith('/assets/id_ed25519.pub') and data.strip():
+                raise ValueError('Public source contains an operational public key')
             for password in forbidden_passwords:
                 if password and any(password.encode(encoding) in data for encoding in ('utf-8', 'utf-16-le', 'utf-16-be')):
                     raise ValueError(f'Operational password still present in archive member: {name}')

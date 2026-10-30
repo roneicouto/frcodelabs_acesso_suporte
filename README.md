@@ -16,13 +16,15 @@ O **QS (Quick Support)** é estritamente receptor: não instala serviços em seg
 
 Ambos os perfis usam exclusivamente o **tema dark** fixo por padrão, com as cores de marca da **FR CODE LABS**.
 
-## Senha nos fontes públicos
+## Configuração operacional nos fontes públicos
 
-Os ZIPs públicos de fontes omitem a senha padrão operacional nos campos de
-configuração e na constante Rust gerada. Para compilar, defina uma senha própria
+Os ZIPs públicos de fontes omitem a senha padrão, os endereços ID/relay e a
+chave pública da operação. O JSON, as constantes Rust e o arquivo de chave
+ficam sem esses valores; exemplos na documentação usam domínios fictícios.
+Para compilar, informe seu servidor, sua chave pública e uma senha própria
 conforme `LEIA-ANTES-DE-COMPILAR.md` dentro do ZIP. Essa proteção de publicação
 não altera as credenciais dos executáveis existentes. O empacotador verifica
-o conteúdo para impedir que a senha reapareça em outro arquivo exportado.
+o conteúdo para impedir que esses valores reapareçam em outro arquivo exportado.
 
 ## QS adicional para Windows 32 bits
 

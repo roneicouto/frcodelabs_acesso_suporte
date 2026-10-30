@@ -84,9 +84,11 @@ SP1 não substitui testar a versão recompilada nesse sistema.
 ## Publicação e atualização dos clientes instalados
 
 Gere os fontes públicos com `scripts/package-source.py`: o exportador deixa
-vazios o campo `default_receive_password` e a constante Rust correspondente,
-inclui instruções para definir uma senha própria e bloqueia cópias inesperadas
-da credencial. Não publique o JSON privado nem um ZIP manual do diretório de
+vazios os campos `default_receive_password`, `id_server` e `relay_server`, as
+constantes Rust correspondentes e `assets/id_ed25519.pub`. Ele substitui também
+referências operacionais na documentação por exemplos, inclui instruções para
+definir servidor, chave pública e senha próprios e bloqueia cópias inesperadas
+desses valores. Não publique o JSON privado nem um ZIP manual do diretório de
 trabalho. Preserve a lógica e os scripts necessários à compilação; a credencial
 operacional é configuração local, não uma substituição da oferta de fontes.
 Depois de corrigir um ZIP já publicado, atualize também tamanho/SHA-256 no
