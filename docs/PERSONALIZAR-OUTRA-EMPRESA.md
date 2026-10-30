@@ -8,6 +8,73 @@ O caminho mais rápido é manter os nomes técnicos dos arquivos e substituir
 seu conteúdo visual. **Editar somente `config/client.json` não é suficiente:**
 há textos, cores e nomes de saída fixos nos scripts, indicados abaixo.
 
+<<<<<<< HEAD
+=======
+## 0. Informações obrigatórias antes de personalizar
+
+**Cada empresa deve fornecer sua própria senha padrão e seu próprio repositório
+público no GitHub para as releases. Compartilhar o servidor RustDesk não significa
+compartilhar senha, aplicativo ou canal de atualizações.**
+
+| Informação | O que o responsável deve fornecer |
+|---|---|
+| Senha padrão de recebimento | Uma senha própria da nova empresa, diferente da usada pela CF Tecnologia, com pelo menos 12 caracteres |
+| Repositório público de releases | URL de um repositório sob controle da nova empresa ou de seu responsável, por exemplo `https://github.com/novaempresa/novalink-releases` |
+| Marca e identidade | Empresa, nomes Full/QS, nomes internos, logo e paleta |
+| Publicação | Plataformas desejadas e instrução explícita para publicar, quando for o caso |
+| Configuração de conexão | Endereços ID/relay com portas e chave pública do servidor autorizado, fornecidos separadamente se estiverem ausentes da cópia recebida; nunca pedir a chave privada |
+
+**Não reutilize `cdlawliet/cflink-releases` nem `cdlawliet/CFLink` como destino
+de publicação ou canal de atualização da nova marca. Não mantenha a senha
+padrão da CF Tecnologia na cópia personalizada.** As referências a esses
+repositórios neste guia servem apenas para identificar o que deve ser trocado.
+
+O repositório de releases deve ser público. Recomenda-se manter a cópia de
+compilação com a configuração real em repositório privado e publicar somente
+os instaladores, a documentação revisada e os fontes sanitizados no destino
+público. Se código e releases estiverem no mesmo repositório público, os commits
+também precisam estar sem os dados operacionais, conforme a seção 13.
+Sem um repositório próprio configurado, o aplicativo pode consultar as releases
+da CF e oferecer um pacote de outra marca. Sem senha própria, quem conhece a
+senha da CF também poderá autenticar nos clientes da nova empresa que a aceitem.
+
+### Instrução obrigatória para agentes de IA e editores
+
+Antes de concluir a personalização, **solicite essas duas informações ao
+responsável de forma explícita e explique a finalidade de cada uma**. Se elas
+não foram informadas, não presuma que os valores atuais podem ser mantidos.
+Não invente um repositório, não gere uma senha sem que isso tenha sido solicitado
+e não trate exemplos ou campos entre colchetes como dados válidos.
+
+Modelo de pergunta a apresentar ao usuário:
+
+> Para separar seu aplicativo do CF Link, preciso de duas informações:
+>
+> 1. Qual senha padrão própria da sua empresa devo incorporar no Full e no QS?
+>    Use pelo menos 12 caracteres e uma senha diferente da CF Tecnologia. Ela
+>    permitirá receber acesso pelo ID e será recuperável dos binários distribuídos.
+>    Ela ficará fora dos fontes públicos; a senha temporária e a aprovação local
+>    continuarão disponíveis.
+> 2. Qual é a URL do seu repositório público no GitHub para as releases? O app
+>    consultará esse repositório para avisar e baixar as versões da sua marca.
+>    Ele precisa estar sob seu controle; não podemos usar os repositórios da CF.
+>    Se você ainda não criou um, posso explicar como criar antes de configurá-lo.
+
+Se a cópia recebida não tiver a configuração de conexão, acrescente:
+
+> Quais são os endereços do servidor ID e do relay, com as portas, e a chave
+> pública do servidor autorizado? Os ZIPs públicos omitem esses dados, então
+> preciso deles para compilar um aplicativo que conecte ao seu servidor.
+> Se for o mesmo servidor da CF, solicite-os ao responsável por um canal separado.
+> Não envie a chave privada. Esses valores não serão copiados para o Git público.
+
+O agente pode adiantar marca, documentação e outras tarefas independentes
+enquanto aguarda. **Não deve compilar ou distribuir a nova marca com a senha
+ou o canal de atualização da CF, nem declarar a personalização concluída sem
+esses dados.** Criar ou publicar um repositório exige instrução do responsável;
+não solicite tokens ou senhas de login pelo chat, use a autenticação das ferramentas.
+
+>>>>>>> 50ab61f (Require operational configuration privacy in customization and publishing guides)
 ## 1. Preparar uma cópia independente
 
 Trabalhe em outra pasta ou repositório. Transfira estes itens da raiz do projeto:
@@ -38,20 +105,24 @@ substituição e reaplicar sobre um `upstream/` já personalizado pode causar
 `Unexpected upstream content`. Nesse caso, use uma nova cópia limpa; não
 resolva com substituição global, reset ou exclusão da pasta original da CF.
 
-## 2. Manter o servidor e o comportamento
+## 2. Configurar o servidor autorizado e manter o comportamento
 
-Não altere estes valores em `config/client.json`:
+Na cópia privada de compilação, configure `config/client.json` com os dados
+fornecidos pelo responsável. Se usar o mesmo servidor, preserve os valores
+autorizados já existentes nessa cópia; não deduza os valores de placeholders
+da documentação ou de campos vazios de um ZIP público.
 
-| Campo | Valor mantido |
+| Campo | Configuração privada de compilação |
 |---|---|
-| `id_server` | `<SEU_SERVIDOR>:21116` (ou via `FR_ID_SERVER`) |
-| `relay_server` | `<SEU_SERVIDOR>:21117` (ou via `FR_RELAY_SERVER`) |
+| `id_server` | Endereço ID autorizado com a porta, por exemplo `id.example.invalid:21116` (ou via `FR_ID_SERVER`) |
+| `relay_server` | Endereço relay autorizado com a porta, por exemplo `relay.example.invalid:21117` (ou via `FR_RELAY_SERVER`) |
 | `public_key_file` | `assets/id_ed25519.pub` |
 | `upstream_tag` | `1.5.0` |
 
-Mantenha o conteúdo de `assets/id_ed25519.pub` e as versões/commits de
-`config/source-lock.json`. O cliente usa a chave pública; ele não precisa da
-chave privada do servidor.
+Preencha `assets/id_ed25519.pub` com a chave pública desse servidor somente
+na cópia privada de compilação. Preserve as versões/commits de
+`config/source-lock.json`. Os domínios `.invalid` acima são exemplos e não
+conectam a um servidor real. O cliente não precisa da chave privada do servidor.
 
 Preserve as regras implementadas em `scripts/cf_link.rs` e nos hooks de preparação:
 
@@ -335,8 +406,9 @@ reescrito na próxima preparação.
 - Full e QS aceitam essa senha para receber acesso pelo ID.
 - A senha temporária de oito caracteres continua visível e também permite acesso.
 - A aprovação local continua sendo uma alternativa quando o usuário não fornece senha.
-- A senha padrão não aparece na tela principal, mas está incorporada nos fontes
-  e nos binários; ocultá-la na interface não a torna um segredo inacessível.
+- A senha padrão não aparece na tela principal, mas está na configuração e nos
+  fontes gerados privados e nos binários. Os fontes públicos omitem seu valor;
+  ocultá-la na interface não a torna um segredo inacessível nos executáveis.
 - Não coloque esse valor em `default-connect-password` e não adicione envio
   automático da senha padrão nas conexões de saída do Full.
 - Desde 1.0.13, **Lembrar senha** é opcional: salva a credencial que o usuário
@@ -437,6 +509,8 @@ os sistemas/perfis realmente compilados para a nova marca.
    correspondentes, `SHA256SUMS.txt` e `release-manifest.json`. É possível usar
    a interface do GitHub ou ferramentas autenticadas; não dependa dos scripts
    privados de publicação em `.tools/`, que não fazem parte da cópia limpa.
+   Gere os ZIPs somente com `scripts/package-source.py` e cumpra a revisão
+   obrigatória da seção 13; não envie a pasta de trabalho compactada manualmente.
 4. Confira todos os uploads antes de tornar a release pública e marcá-la como
    a mais recente. O verificador ignora drafts e pré-lançamentos, e espera
    versões numéricas no formato `X.Y.Z`, com `v` opcional na tag.
@@ -464,6 +538,76 @@ https://github.com/novaempresa/novalink-releases/releases/latest/download/NovaLi
 Disponibilize os fontes correspondentes e preserve a licença/atribuições da
 base. Não distribua os binários originais da CF apenas renomeados.
 
+## 13. Impedir dados operacionais no repositório público
+
+**Regra obrigatória para o editor e para qualquer agente de IA: nunca publicar
+a senha padrão, os endereços/IPs reais dos servidores ID/relay ou o conteúdo
+da chave pública da operação em arquivos de texto, commits ou ZIPs de fontes
+do repositório público.** Essa regra vale para a CF e para a nova empresa,
+inclusive quando compartilham o mesmo servidor.
+
+Os instaladores autorizados continuam incorporando esses valores para conectar
+ao servidor. A limpeza dos fontes não remove os dados dos executáveis, do
+histórico Git já publicado nem de cópias antigas que terceiros tenham baixado.
+
+### Separar a compilação da publicação
+
+Mantenha os valores reais apenas na configuração privada necessária à
+compilação. Não esvazie essa configuração antes de compilar os instaladores.
+O exportador trabalha na cópia do ZIP e preserva os arquivos locais:
+
+| Local no fonte público | Resultado obrigatório |
+|---|---|
+| `config/client.json` | `default_receive_password`, `id_server` e `relay_server` vazios |
+| `upstream/src/cf_link_config.rs` | `DEFAULT_RECEIVE_PASSWORD`, `ID_SERVER`, `RELAY_SERVER` e `PUBLIC_KEY` vazios |
+| `assets/id_ed25519.pub` | Arquivo vazio, para preenchimento por quem compilar |
+| README, guias, exemplos e demais arquivos | Sem senha, IP/endereço ou chave reais; usar domínios fictícios `.invalid` |
+| `LEIA-ANTES-DE-COMPILAR.md` | Explicar os campos omitidos e como informar a configuração própria |
+
+Gere os fontes com:
+
+```text
+python scripts/package-source.py
+python scripts/package-source.py --variant qs-x86
+```
+
+Use a segunda opção somente ao distribuir o QS x86. Preserve
+`scripts/source_privacy.py`, sua integração no empacotador e os testes em
+`scripts/tests/test_source_privacy.py`. O exportador remove os valores
+conhecidos e verifica o ZIP antes de substituir o pacote de saída. Se falhar,
+corrija a origem apontada e gere novamente; não contorne a verificação nem
+publique um arquivo temporário ou um ZIP de uma tentativa anterior.
+
+**O exportador protege os ZIPs; ele não sanitiza commits Git automaticamente.**
+Não faça push da árvore privada de compilação para um repositório público.
+Em uma cópia pública separada, mantenha os campos e constantes vazios, a chave
+sem conteúdo e a documentação sem os valores reais. Revise localmente os
+arquivos preparados para commit e os arquivos já rastreados: adicionar um
+caminho ao `.gitignore` não remove seu conteúdo de commits anteriores.
+
+### Revisão obrigatória antes de publicar
+
+1. Confirme o repositório público próprio e a autorização de publicação.
+2. Confira o ZIP completo, não apenas o JSON: documentação, exemplos, fontes
+   gerados e arquivo de chave também devem estar sanitizados. Execute os
+   testes do exportador após alterações na personalização.
+3. Revise README, NOTICE, notas de release, manifesto, comentários, logs,
+   capturas de tela e arquivos preparados para commit. Não copie os dados
+   recebidos do usuário para esses textos ou para resumos públicos do agente.
+4. Publique somente os instaladores solicitados, os fontes sanitizados e os
+   metadados revisados. Não envie `.tools/`, backups, configuração privada,
+   credenciais de assinatura ou um arquivo ZIP manual da pasta do projeto.
+5. Calcule tamanho e SHA-256 a partir dos arquivos finais. Confira manifesto,
+   `SHA256SUMS.txt` e downloads sem autenticação depois da publicação.
+6. Se corrigir fontes antigos, substitua todas as cópias afetadas nas releases,
+   inclusive o mesmo ZIP anexado em várias versões, e atualize seus hashes.
+   Preserve os instaladores existentes e registre o que foi realmente validado.
+
+Se encontrar dados já publicados no histórico ou em outros anexos, informe ao
+responsável o local e o alcance. Não declare que foram apagados de todas as
+cópias. Combine a correção necessária antes de reescrever histórico ou alterar
+credenciais de clientes em uso.
+
 ## Prompt pronto para um agente de IA
 
 Preencha os dados entre colchetes e entregue o texto abaixo com a cópia do projeto:
@@ -484,8 +628,24 @@ Wordmark PNG transparente: [CAMINHO]
 Paleta: [CORES OU MANTER A PALETA ATUAL]
 Plataformas a compilar agora: [WINDOWS / ANDROID / MACOS]
 
-Mantenha ID server, relay
-e a chave pública existente em assets/id_ed25519.pub.
+Antes de alterar senha/repositório, confirme que os valores recebidos são próprios
+da nova empresa e foram fornecidos pelo responsável.
+Se a senha ou a URL acima estiver ausente, for um placeholder ou ainda pertencer
+à CF Tecnologia, pergunte claramente ao usuário:
+1. Qual senha própria da nova empresa devo incorporar? Explique que ela deve ter
+   pelo menos 12 caracteres, será válida no Full/QS e recuperável dos binários,
+   mas deverá ser omitida dos fontes e textos públicos.
+2. Qual repositório público GitHub próprio devo usar para as releases? Explique
+   que ele alimenta os avisos/downloads e não pode ser o repositório da CF.
+Não invente esses dados, não reutilize os valores atuais e não compile/distribua
+a nova marca nem declare o trabalho concluído enquanto faltarem essas respostas.
+Pode adiantar tarefas independentes. Não peça tokens de login pelo chat.
+
+Use na compilação privada somente os servidores ID/relay e a chave pública
+autorizados pelo responsável. Se faltarem na cópia recebida, solicite os
+endereços com portas e a chave pública, explicando que o ZIP público os omite.
+Se for o mesmo servidor da CF, obtenha esses dados separadamente do responsável.
+Nunca solicite a chave privada nem use domínios de exemplo como configuração real.
 Não altere config/source-lock.json, as restrições de conexão ou o dark fixo.
 Atualize update_repository para o repositório de releases da nova empresa.
 QS: somente receber, aplicativo aberto, senha temporária de oito caracteres
@@ -503,6 +663,14 @@ Não afirme que compilou macOS no Windows nem que uma sessão real foi testada
 sem executá-la. Atualize os textos fixos do manifesto com os resultados reais.
 Entregue os pacotes solicitados, o código-fonte correspondente, os hashes e
 um resumo dos arquivos alterados. Não publique no Git sem instrução explícita.
+Antes de qualquer publicação, cumpra a seção 13: omita senha padrão, IPs/
+endereços ID/relay e chave pública de commits, documentação e fontes públicos.
+Gere os ZIPs com scripts/package-source.py, preservando source_privacy.py e
+suas verificações; não faça ZIP manual nem push da árvore privada de compilação.
+Revise também NOTICE, notas, manifesto, logs e capturas. Mantenha os instaladores
+funcionais com a configuração autorizada; não prometa que esses dados foram
+removidos dos binários ou de cópias antigas. Se faltar dado ou uma verificação
+falhar, explique o motivo e não publique uma cópia com a configuração real.
 ```
 
 ## Campos adicionais desde 1.0.3

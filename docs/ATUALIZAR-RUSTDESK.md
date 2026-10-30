@@ -94,6 +94,15 @@ operacional é configuração local, não uma substituição da oferta de fontes
 Depois de corrigir um ZIP já publicado, atualize também tamanho/SHA-256 no
 manifesto e nos checksums, preservando os instaladores e a versão do aplicativo.
 
+Essa limpeza é obrigatória em toda publicação e personalização, incluindo
+Windows x64/x86, macOS e Android. Ela não sanitiza commits: mantenha a árvore
+com configuração real em ambiente privado e revise separadamente qualquer
+conteúdo enviado ao Git público, inclusive README, NOTICE, notas e logs.
+Agentes de IA devem pedir os dados de conexão ausentes para compilar, explicar
+que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
+[revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
+preservando a oferta de fontes e a configuração funcional dos instaladores.
+
 A versão de personalização, atualmente `1.0.14`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.

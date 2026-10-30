@@ -34,8 +34,13 @@ bash scripts/setup-macos.sh
 bash scripts/build-macos.sh both
 ```
 
-Também é possível usar o arquivo de código-fonte: extraia `CFLink-1.0.4-source.zip`,
-entre na pasta `cf-link` e execute os mesmos dois scripts. Não transfira a pasta
+Também é possível usar o arquivo de código-fonte: extraia `FRCodeLabs-1.0.14-source.zip`,
+entre na pasta `fr-code-labs` e, **antes do setup**, informe na cópia privada os
+campos `default_receive_password`, `id_server` e `relay_server` de
+`config/client.json` e a chave pública em `assets/id_ed25519.pub`. Os ZIPs
+públicos deixam esses valores vazios; siga `LEIA-ANTES-DE-COMPILAR.md` e
+solicite os dados autorizados ao responsável, sem pedir a chave privada.
+Depois execute os mesmos dois scripts. Não transfira a pasta
 `.tools` do Windows: as ferramentas e bibliotecas são específicas de cada sistema.
 
 O setup instala dependências de compilação pelo Homebrew. Mantém Flutter 3.24.5,
@@ -86,6 +91,67 @@ A assinatura ad hoc serve para o teste local e não substitui assinatura
 Developer ID e notarização Apple para distribuição. O macOS pode exigir
 autorização para abrir o aplicativo nas configurações de Privacidade e Segurança.
 
+<<<<<<< HEAD
+=======
+## Validar e publicar a atualização interna
+
+Gere **duas versões reais da nova implementação**, por exemplo A e B, com B
+maior que A. A precisa já conter o helper macOS para testar A → B internamente.
+Os DMGs 1.0.2 existentes, e qualquer build que só tenha download externo,
+precisam de instalação manual da primeira versão com o novo mecanismo.
+Editar uma release não adiciona código aos apps antigos.
+
+| Cenário no Mac | Resultado a conferir |
+|---|---|
+| Full e QS A → B | Aviso, progresso, confirmação, fechamento, troca e reabertura na edição/versão corretas |
+| Deixar para depois e cancelar download | Sem instalação e sem interrupção indevida do suporte |
+| DMG corrompido, hash/assinatura/origem inválidos ou perfil errado | Rejeição antes da troca; instalação anterior preservada |
+| Aplicativos com e sem permissão de escrita; autorização recusada | Solicitação apropriada ou falha clara, sem substituição parcial |
+| Execução diretamente do DMG | Orientação para instalar/copiar, sem tentativa de alterar volume somente leitura |
+| Rede interrompida e falha de substituição/reabertura | Diagnóstico, limpeza controlada e recuperação/backup verificáveis |
+| ID, senha temporária/padrão, senha salva, recentes, favoritos e permissões | Dados preservados; verificar captura e controle reais após atualizar |
+| QS encerrado e Full com componentes de fundo | QS sem serviço persistente; componentes Full tratados sem afetar outras instalações |
+| ARM64 e, se oferecido, Intel | Pacote da arquitetura correta; não publicar suporte não testado |
+| B já instalada e pacote antigo mantido na release | Sem oferecer a mesma versão ou apresentar pacote antigo como novo |
+
+Publique no repositório de releases configurado para a marca. Para CF Link,
+ele é `cdlawliet/cflink-releases`; para outra empresa, é obrigatório usar o
+repositório público próprio informado pelo responsável. Preserve nomes estáveis
+compatíveis com o getter `_asset`, labels com a versão real de cada pacote,
+tamanho/digest SHA-256 na API GitHub, manifesto, hashes e fontes correspondentes.
+Confira os links anonimamente antes de anunciar disponibilidade.
+
+Gere os fontes com `python3 scripts/package-source.py`, preservando
+`scripts/source_privacy.py` e sua validação. Não publique senha padrão,
+IPs/endereços ID/relay ou chave pública em commits, README, NOTICE, notas,
+manifesto ou ZIPs. O exportador limpa o ZIP, mas não os commits da cópia de
+compilação. Siga a revisão obrigatória da
+[seção 13 do guia de personalização](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público).
+Os DMGs autorizados mantêm a configuração necessária à conexão.
+
+Não substitua a versão antiga por um DMG recompilado com a mesma versão para
+simular atualização. Registre resultados e limitações no manifesto e nas notas.
+Atualize também [ATUALIZAR-RUSTDESK.md](ATUALIZAR-RUSTDESK.md) quando o helper
+deixar de ser planejado e estiver implementado/validado, identificando a primeira
+versão macOS capaz de atualizar internamente.
+
+## Instruções para um agente que trabalhar no Mac
+
+Leia este guia, `docs/ATUALIZAR-RUSTDESK.md` e, se trocar a marca,
+`docs/PERSONALIZAR-OUTRA-EMPRESA.md`. Confira o estado real dos fontes antes de
+implementar: as novidades compartilhadas não equivalem a um helper macOS pronto.
+Implemente o fluxo descrito, compile Full/QS e execute a matriz possível no Mac.
+Peça ao responsável os dados de assinatura/publicação que faltarem, explicando
+seu uso; nunca solicite senhas de login pelo chat nem copie credenciais da CF.
+Em outra marca, peça obrigatoriamente senha padrão e repositório público próprios.
+Se os dados do servidor estiverem vazios, peça endereços com portas e chave
+pública, explicando por que são necessários. Mantenha-os apenas na cópia privada
+de compilação e aplique a revisão da seção 13 antes de publicar qualquer arquivo.
+Não declare atualização interna concluída com um simples download no navegador,
+um teste estático ou apenas uma nova compilação. Informe testes pendentes e
+publique somente quando houver instrução explícita para o destino correto.
+
+>>>>>>> 50ab61f (Require operational configuration privacy in customization and publishing guides)
 ## Manter o projeto
 
 Antes de recompilar após atualizar o código, execute o setup novamente.
@@ -99,7 +165,9 @@ Para carregar as ferramentas locais em uma sessão de Terminal:
 source scripts/env-macos.sh
 ```
 
-O repositório inclui configuração, chave pública, identidade visual, overlay,
-dependência vendorizada e instruções. `.tools`, `upstream`, `dist` e chaves privadas
+O repositório privado de compilação inclui configuração e chave pública reais,
+identidade visual, overlay, dependência vendorizada e instruções. Na cópia pública,
+configuração e arquivo de chave ficam sem os valores operacionais; não faça push
+da árvore privada para esse destino. `.tools`, `upstream`, `dist` e chaves privadas
 ficam fora do Git. Faça backup privado de `.tools/signing` do Windows, que contém
 a identidade usada nos APKs; ela será necessária para atualizações Android.

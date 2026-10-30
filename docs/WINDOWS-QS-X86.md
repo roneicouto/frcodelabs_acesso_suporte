@@ -43,8 +43,12 @@ python scripts/package-source.py --variant qs-x86
 ```
 
 Isso gera `dist/CFLink-1.0.13-qs-x86-source.zip`, incluindo os scripts, template,
-configuração pública e a licença Sciter. A senha padrão é incorporada a partir
-do JSON; não copie sua senha para a documentação.
+configuração sanitizada e a licença Sciter. Senha padrão, endereços ID/relay,
+constantes operacionais e arquivo de chave pública ficam sem os valores reais
+no ZIP. A compilação usa o JSON e a chave da cópia privada; o instalador mantém
+esses dados incorporados. Não os copie para documentação ou commits públicos.
+Preserve o exportador e cumpra a
+[revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público).
 
 ## Comportamento
 
