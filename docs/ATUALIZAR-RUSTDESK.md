@@ -83,7 +83,16 @@ SP1 não substitui testar a versão recompilada nesse sistema.
 
 ## Publicação e atualização dos clientes instalados
 
-A versão de personalização, por exemplo `1.0.2`, e a versão base RustDesk, hoje
+Gere os fontes públicos com `scripts/package-source.py`: o exportador deixa
+vazios o campo `default_receive_password` e a constante Rust correspondente,
+inclui instruções para definir uma senha própria e bloqueia cópias inesperadas
+da credencial. Não publique o JSON privado nem um ZIP manual do diretório de
+trabalho. Preserve a lógica e os scripts necessários à compilação; a credencial
+operacional é configuração local, não uma substituição da oferta de fontes.
+Depois de corrigir um ZIP já publicado, atualize também tamanho/SHA-256 no
+manifesto e nos checksums, preservando os instaladores e a versão do aplicativo.
+
+A versão de personalização, atualmente `1.0.14`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 

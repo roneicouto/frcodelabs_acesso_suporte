@@ -4,6 +4,7 @@ import json
 import subprocess
 import zipfile
 from pathlib import Path
+from source_privacy import BUILD_NOTICE, public_source_bytes, verify_public_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "upstream"
@@ -30,9 +31,15 @@ for folder in ["scripts", "config", "docs", "branding", "vendor"]:
     files.update(path for path in (ROOT / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts)
 files.update([ROOT / "README.md", ROOT / "LICENCE", ROOT / "assets/id_ed25519.pub", ROOT / ".gitignore", ROOT / ".gitattributes"])
 temporary = output.with_suffix(".tmp.zip")
+forbidden_passwords = [config.get('default_receive_password', '')]
 with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, strict_timestamps=False) as archive:
     for file in sorted(files):
         if file.is_file():
-            archive.write(file, "fr-code-labs/" + file.relative_to(ROOT).as_posix())
+            name = "fr-code-labs/" + file.relative_to(ROOT).as_posix()
+            data = public_source_bytes(name, file.read_bytes(), forbidden_passwords)
+            info = zipfile.ZipInfo.from_file(file, name, strict_timestamps=False)
+            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
+    archive.writestr('fr-code-labs/LEIA-ANTES-DE-COMPILAR.md', BUILD_NOTICE)
+verify_public_zip(temporary, forbidden_passwords)
 temporary.replace(output)
 print(f"Corresponding project source: {output}")

@@ -16,6 +16,14 @@ O **QS (Quick Support)** é estritamente receptor: não instala serviços em seg
 
 Ambos os perfis usam exclusivamente o **tema dark** fixo por padrão, com as cores de marca da **FR CODE LABS**.
 
+## Senha nos fontes públicos
+
+Os ZIPs públicos de fontes omitem a senha padrão operacional nos campos de
+configuração e na constante Rust gerada. Para compilar, defina uma senha própria
+conforme `LEIA-ANTES-DE-COMPILAR.md` dentro do ZIP. Essa proteção de publicação
+não altera as credenciais dos executáveis existentes. O empacotador verifica
+o conteúdo para impedir que a senha reapareça em outro arquivo exportado.
+
 ## QS adicional para Windows 32 bits
 
 O build x64 continua em `scripts/build-windows.ps1`. Para gerar somente o QS

@@ -313,6 +313,153 @@ rg -n 'CF Link|CFLink|CF Tecnologia|cftecnologia' scripts config docs branding R
 Revise os resultados caso a caso: exemplos deste guia podem continuar citando
 CF Link, e identificadores técnicos/nomes de arquivos não precisam ser trocados.
 
+## 11. Configurar a senha padrão própria no código
+
+Os ZIPs públicos de fontes deixam `default_receive_password` e a constante
+Rust gerada vazios. Informe uma senha própria antes de compilar. O empacotador
+remove a credencial somente da cópia pública, verifica o ZIP e inclui
+`LEIA-ANTES-DE-COMPILAR.md`; a configuração privada e os binários em uso não
+são modificados. Não desative essa proteção para publicar uma configuração real.
+
+O campo `default_receive_password` de `config/client.json` é a fonte da senha
+padrão de recebimento. **Substitua o valor atual pela senha fornecida para a
+nova empresa antes de executar o setup/build.** O script `prepare.py` exige
+pelo menos 12 caracteres e gera `upstream/src/cf_link_config.rs` com a constante
+`DEFAULT_RECEIVE_PASSWORD`. Não edite somente o arquivo gerado: ele será
+reescrito na próxima preparação.
+
+- Full e QS aceitam essa senha para receber acesso pelo ID.
+- A senha temporária de oito caracteres continua visível e também permite acesso.
+- A aprovação local continua sendo uma alternativa quando o usuário não fornece senha.
+- A senha padrão não aparece na tela principal, mas está incorporada nos fontes
+  e nos binários; ocultá-la na interface não a torna um segredo inacessível.
+- Não coloque esse valor em `default-connect-password` e não adicione envio
+  automático da senha padrão nas conexões de saída do Full.
+- Desde 1.0.13, **Lembrar senha** é opcional: salva a credencial que o usuário
+  digitou para aquele computador. Isso é separado da senha padrão incorporada
+  para receber acesso e deve continuar sendo uma escolha do usuário.
+
+Não copie a senha real para exemplos deste guia, README, notas de release ou
+resumos do agente. Ela deve ser aplicada no campo de configuração necessário.
+Como o código e os pacotes serão distribuídos, explique essa característica ao
+responsável ao solicitar a senha. Trocar a senha incorporada exige recompilar e
+distribuir novos pacotes; alterar somente o JSON no Git não atualiza apps já instalados.
+
+## 12. Configurar atualizações e releases próprias
+
+### Repositório obrigatório e independente
+
+Peça a URL do **repositório público GitHub próprio da nova empresa**. Para
+`https://github.com/novaempresa/novalink-releases`, configure:
+
+```json
+"update_repository": "novaempresa/novalink-releases"
+```
+
+Esse é um trecho ilustrativo de `config/client.json`, não um repositório real
+para copiar. A existência e a visibilidade pública devem ser verificadas antes
+de publicar. O repositório precisa ter releases com os pacotes anexados; criar
+apenas um README ou enviar executáveis como arquivos comuns do Git não basta.
+
+**Não deixe `cdlawliet/cflink-releases` configurado. Não publique novos pacotes
+em `cdlawliet/CFLink` ou no repositório de releases da CF.** O mesmo servidor de
+conexão pode ser mantido, mas a distribuição e as versões pertencem à nova marca.
+As consultas/downloads do app usam acesso público, sem credenciais GitHub
+incorporadas. A conta que publica precisa ter permissão no repositório próprio.
+
+### O que a atualização faz atualmente
+
+Ao iniciar a interface principal, o app consulta a última release pública do
+repositório configurado. Também há **Verificar atualização** e consultas em
+segundo plano: o timer roda a cada seis horas, respeitando intervalo de 24 horas
+entre consultas automáticas periódicas; a consulta inicial e a manual ignoram
+esse intervalo. Uma falha automática de rede não interrompe o suporte.
+
+O aviso oferece ao usuário atualizar ou deixar para depois. **Verificação
+automática não significa instalação silenciosa ou obrigatória.** No Windows,
+o app baixa o pacote internamente, confere tamanho/SHA-256 e pede confirmação
+para fechar, aplicar e reabrir. O Full instalado usa o fluxo de atualização da
+instalação, que pode pedir UAC; o portátil substitui seu launcher e mantém um
+backup. O QS continua portátil após atualizar.
+
+Para macOS e Android, o código atual abre o download compatível externamente;
+não promete a mesma instalação interna do Windows. Essas funções só chegam
+a uma plataforma quando seu pacote é recompilado e validado. Os DMGs antigos
+do CF Link não devem ser usados como pacotes da nova empresa.
+
+### Arquivos que precisam acompanhar a troca de marca
+
+| Arquivo | Ajuste necessário |
+|---|---|
+| `config/client.json` | `update_repository` próprio e `version` da nova marca |
+| `scripts/prepare.py` | Gera `assets/cf_legal.json` com o repositório/versão; alinhar `source_archive` ao novo ZIP |
+| `scripts/cf_update.dart` | Nomes exatos dos assets por sistema/perfil no getter `_asset` e identificação do `User-Agent` |
+| `scripts/cf_update_windows.ps1` | Trocar `CFLink.exe`/`CFLinkQS.exe` em `$expectedRuntime`, `CFLink.exe` no filtro dos processos filhos do instalador e textos visíveis |
+| `scripts/cf_update_download.dart` | Identificação do `User-Agent`; nomes temporários podem ser mantidos ou alinhados na cópia |
+| `scripts/cf_update_panel.dart` | Revisar textos/cores fixos e eventuais referências à marca |
+| `scripts/cf_service.dart` | Revisar o texto do diálogo de reparo e referências visíveis à CF; manter a lógica de serviço restrita ao Full instalado |
+| `scripts/tests/` | Atualizar nomes de fixtures/expectativas de marca afetados pela personalização e executar os testes aplicáveis |
+| Documentação e publicação | Repositório, links, nomes dos pacotes, fontes, manifesto e resultados reais dos testes |
+
+**Trocar apenas `update_repository` não basta se os nomes dos pacotes ou dos
+executáveis mudarem.** O helper Windows valida o nome do executável e acompanha
+processos específicos; deixar os nomes da CF pode impedir a atualização da nova
+marca. Preserve a validação de origem/HTTPS, tamanho/SHA-256, seleção por perfil,
+backup, confirmação e tratamento de falhas. Não contorne essas validações para
+aceitar um pacote com nomes ou origem inconsistentes.
+
+Exemplo de nomes estáveis para o getter `_asset` e para os arquivos anexados
+às releases da **Nova Link**:
+
+| Plataforma | Full | QS |
+|---|---|---|
+| Windows x64 | `NovaLink-Windows-Full-install.exe` | `NovaLink-Windows-QS.exe` |
+| macOS ARM64 | `NovaLink-macOS-Full-arm64.dmg` | `NovaLink-macOS-QS-arm64.dmg` |
+| Android ARM64 | `NovaLink-Android-Full-arm64.apk` | `NovaLink-Android-QS-arm64.apk` |
+
+Os nomes estáveis dos assets podem diferir dos nomes locais com versão, mas
+precisam coincidir **exatamente** com os esperados pelo app. Publique somente
+os sistemas/perfis realmente compilados para a nova marca.
+
+### Como publicar e testar a primeira atualização
+
+1. Configure o repositório próprio já no primeiro pacote da nova marca, com
+   versão inicial como `1.0.0`. Recompile; editar o Git depois não redireciona
+   apps que já foram distribuídos com o repositório antigo.
+2. Para testar, gere uma segunda versão, por exemplo `1.0.1`, incrementando
+   `config/client.json` e recompilando os perfis necessários.
+3. No repositório **próprio**, prepare uma GitHub Release com tag `v1.0.1`.
+   Anexe os executáveis/instaladores com os nomes estáveis combinados, os fontes
+   correspondentes, `SHA256SUMS.txt` e `release-manifest.json`. É possível usar
+   a interface do GitHub ou ferramentas autenticadas; não dependa dos scripts
+   privados de publicação em `.tools/`, que não fazem parte da cópia limpa.
+4. Confira todos os uploads antes de tornar a release pública e marcá-la como
+   a mais recente. O verificador ignora drafts e pré-lançamentos, e espera
+   versões numéricas no formato `X.Y.Z`, com `v` opcional na tag.
+5. Se mantiver pacotes de versões diferentes na mesma release, use labels
+   terminados em `vX.Y.Z` com a versão **real de cada pacote**. Não rotule um
+   pacote antigo como novo só porque a tag da release aumentou.
+6. Verifique downloads anônimos e os dados de tamanho/digest SHA-256 dos assets
+   na API pública do GitHub: o atualizador Windows depende desses dados para
+   habilitar a instalação interna. Um arquivo de hashes separado não substitui
+   o digest esperado pelo código atual.
+7. Abra a versão `1.0.0` da nova marca, confira que a consulta usa o repositório
+   próprio e oferece `1.0.1`; teste deixar para depois e, em seguida, aceitar.
+   Valide atualização/reabertura no Full instalado e no QS portátil, incluindo
+   eventual UAC, versão final, ID, histórico, favoritos e serviço.
+8. Confirme que releases da CF não são oferecidas e que a versão atual não
+   oferece a si mesma como atualização. Registre somente os testes executados.
+
+Os links estáveis do site também devem usar o repositório próprio, por exemplo:
+
+```text
+https://github.com/novaempresa/novalink-releases/releases/latest/download/NovaLink-Windows-Full-install.exe
+https://github.com/novaempresa/novalink-releases/releases/latest/download/NovaLink-Windows-QS.exe
+```
+
+Disponibilize os fontes correspondentes e preserve a licença/atribuições da
+base. Não distribua os binários originais da CF apenas renomeados.
+
 ## Prompt pronto para um agente de IA
 
 Preencha os dados entre colchetes e entregue o texto abaixo com a cópia do projeto:
