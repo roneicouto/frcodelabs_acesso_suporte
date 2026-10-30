@@ -190,6 +190,15 @@ Em `scripts/verify-windows.py`, atualize os nomes esperados `CFLink` e
 `CFLinkQS` para os nomes internos escolhidos. Preserve a verificação da base
 RustDesk `1.5.0` e do bloqueio de instalação no QS.
 
+### QS adicional para Windows 32 bits
+
+Se também precisar do QS para Windows 32 bits, siga
+[WINDOWS-QS-X86.md](WINDOWS-QS-X86.md). Ele tem template próprio em
+`scripts/windows-x86/index.html`, preparador `scripts/prepare-windows-x86.py`
+e atualizador nativo `scripts/cf_qs_x86.rs`. Ajuste a marca desse template e
+publique o asset x86 esperado, além dos x64; editar somente o Flutter não
+personaliza essa interface. Use também senha e repositório próprios no JSON.
+
 ## 7. Ajustar Android
 
 Em `scripts/prepare-android.py`, atualize:

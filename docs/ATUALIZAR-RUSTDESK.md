@@ -47,6 +47,8 @@ Por isso, `allow-auto-update` fica desabilitado no cliente personalizado.
 | `scripts/cf_link.rs` | APIs de configuração e precedência das opções na nova base |
 | `scripts/prepare-sodium.py`, `vendor/libsodium-sys` | Se a nova base ainda precisa do patch e usa a mesma versão da dependência |
 | `scripts/verify-windows.py` | Versão base esperada, hoje `1.5.0` |
+| `scripts/build-windows-x86.ps1`, `scripts/prepare-windows-x86.py`, `config/windows-x86*` | QS Sciter i686 separado: revisão/ABI do Sciter, runtime com hash, codecs/criptografia x86, Rust e alvo Windows 7 SP1 |
+| `scripts/cf_qs_x86.rs`, `scripts/windows-x86/index.html` | Interface e atualizador nativo x86, asset próprio e confirmação/backup; alterações Flutter não são automaticamente portadas |
 | `docs/NOTICE.txt`, `README.md`, guias e manifesto | Versões, atribuições e resultados realmente obtidos |
 
 Os workflows e os lockfiles da **release escolhida** são a referência para a
@@ -72,6 +74,12 @@ No Windows, carregue `scripts/env.ps1` e execute os dois testes descritos no gui
 de personalização; depois rode `python scripts/verify-windows.py`. Use também
 `docs/VALIDACAO-WINDOWS.md` para a sessão real. Testes de política e verificações
 estáticas não comprovam captura de tela, controle remoto, permissões ou instalação.
+
+Para o QS x86 adicional, siga [WINDOWS-QS-X86.md](WINDOWS-QS-X86.md) e execute
+`python scripts/verify-windows-x86.py`. Preserve os pacotes/builds x64 e o asset
+específico x86; teste a atualização nativa com
+`scripts/tests/verify-update-windows-x86.ps1`. A intenção de suportar Windows 7
+SP1 não substitui testar a versão recompilada nesse sistema.
 
 ## Publicação e atualização dos clientes instalados
 

@@ -16,6 +16,17 @@ O **QS (Quick Support)** é estritamente receptor: não instala serviços em seg
 
 Ambos os perfis usam exclusivamente o **tema dark** fixo por padrão, com as cores de marca da **FR CODE LABS**.
 
+## QS adicional para Windows 32 bits
+
+O build x64 continua em `scripts/build-windows.ps1`. Para gerar somente o QS
+x86 baseado em Sciter, use `scripts/build-windows-x86.ps1`, com fontes/cache
+isolados e saída `FRCodeLabsQS-<versão>-x86.exe`. O novo pacote não substitui o
+Full x64 ou o QS x64. Consulte [WINDOWS-QS-X86.md](docs/WINDOWS-QS-X86.md).
+
+O alvo é Windows 7 SP1, mas a execução nesse sistema permanece pendente até
+validação real ou em VM. A atualização x86 usa asset próprio e helper nativo;
+recursos da interface Flutter não são automaticamente herdados pela interface Sciter.
+
 ## Configuração Fixa de Segurança e Senha Padrão
 
 - Servidor Rendezvous/ID e Relay Server: injetados via Secrets (`FR_ID_SERVER` e `FR_RELAY_SERVER`) e ofuscados no binário.

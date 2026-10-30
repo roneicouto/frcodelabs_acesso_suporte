@@ -1,0 +1,95 @@
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<style>
+@import url(common.css);
+html { background:#24252b; color:#f5f5f5; font:14px "Segoe UI"; }
+body { margin:22px; flow:vertical; }
+.brand { flow:horizontal; vertical-align:middle; margin-bottom:24px; }
+.brand img { width:40px; height:40px; margin-right:12px; }
+.title { font-size:24px; font-weight:bold; }
+.company { font-size:12px; color:#bbb; }
+h2 { font-size:20px; margin:0 0 10px; }
+.hint { color:#ccc; font-size:13px; margin-bottom:18px; }
+.field { border-left:2px solid #7c3aed; padding-left:10px; margin-bottom:16px; }
+.label { color:#aaa; margin-bottom:5px; }
+#id { font-size:25px; }
+#password { font-size:18px; }
+#id, #password { color:#f5f5f5; background:none; border:none; padding:0; width:*; }
+.row { flow:horizontal; vertical-align:middle; }
+.row > :first-child { width:*; }
+button { background:#35363e; color:#eee; border:1px solid #45454d; border-radius:6px; padding:7px 10px; cursor:pointer; }
+button:hover { background:#484950; }
+button:disabled { opacity:0.5; }
+button.primary { background:#7c3aed; border-color:#7c3aed; }
+footer { border-top:1px solid #41414a; margin-top:12px; padding-top:12px; color:#bbb; font-size:12px; }
+#update { margin-top:12px; background:#2c2d35; padding:12px; border-radius:8px; }
+#update-actions { margin-top:8px; flow:horizontal; border-spacing:8px; }
+#connection { margin-top:16px; color:#22c6b0; }
+#about { display:none; }
+#about pre { white-space:pre-wrap; font:11px "Segoe UI"; height:260px; overflow:auto; }
+</style>
+<script type="text/tiscript">
+include "common.tis";
+var deferred = false;
+function refresh() {
+  try {
+    var id = handler.get_id();
+    $(#id).value = id ? id.replace(/(\d)(?=(\d{3})+$)/g, "$1 ") : "Aguardando ID...";
+    $(#password).value = handler.temporary_password() || "—";
+    var connection = handler.get_connect_status();
+    $(#connection).text = connection[0] > 0 ? "● Pronto para receber suporte" : "● Conectando ao servidor...";
+    var status = JSON.parse(handler.cf_qs_status());
+    $(#update-text).text = deferred ? "Você pode atualizar mais tarde." : (status.detail || "");
+    $(#check).state.disabled = status.busy;
+    $(#download).style#display = status.phase == "available" && !deferred ? "block" : "none";
+    $(#later).style#display = status.phase == "available" && !deferred ? "block" : "none";
+    $(#apply).style#display = status.phase == "ready" ? "block" : "none";
+  } catch(e) { stdout.println(e); }
+  return true;
+}
+function self.ready() {
+  view.windowMinSize = (scaleIt(320), scaleIt(600));
+  centerize(scaleIt(340), scaleIt(640));
+  refresh();
+  handler.cf_qs_check();
+  self.timer(1000ms, refresh);
+}
+function self.closing() {
+  var (x,y,w,h) = view.box(#rectw, #border, #screen);
+  handler.closing(x,y,w,h);
+  return true;
+}
+event click $(#refresh-password) { handler.update_temporary_password(); refresh(); }
+event click $(#check) { deferred = false; handler.cf_qs_check(); refresh(); }
+event click $(#download) { handler.cf_qs_download(); refresh(); }
+event click $(#later) { deferred = true; refresh(); }
+event click $(#apply) {
+  var answer = view.msgbox { type:#question, title:"Atualizar aplicativo", content:"A atualização fechará o QS e interromperá o suporte. Deseja atualizar e reabrir?", buttons:[#yes,#no] };
+  if (answer == #yes && handler.cf_qs_apply()) view.close();
+  refresh();
+}
+event click $(#exit) { view.close(); }
+event click $(#show-about) { $(#main).style#display = "none"; $(#about).style#display = "block"; }
+event click $(#back) { $(#about).style#display = "none"; $(#main).style#display = "block"; }
+event click $(#sciter-site) { handler.open_url("https://sciter.com/"); }
+</script>
+</head>
+<body>
+<div #main>
+  <div .brand><img src="data:image/png;base64,__LOGO__"/><div><div .title>__PRODUCT__ QS</div><div .company>__COMPANY__</div></div></div>
+  <h2>Seu Computador</h2>
+  <div .hint>Para receber suporte, informe seu ID e senha ou aprove a solicitação de acesso.</div>
+  <div .field><div .label>ID</div><input|text #id readonly value="Aguardando ID..." /></div>
+  <div .field><div .label>Senha de uso único</div><div .row><input|text #password readonly value="—" /><button #refresh-password title="Gerar nova senha">↻</button></div></div>
+  <footer><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
+    <div #update><div #update-text>Verificando atualização...</div><div #update-actions><button #check>Verificar</button><button #download .primary style="display:none">Baixar</button><button #later style="display:none">Mais tarde</button><button #apply .primary style="display:none">Atualizar e reiniciar</button></div></div>
+    <div #connection>● Conectando ao servidor...</div>
+    <div style="text-align:right; margin-top:18px"><button #exit>Sair</button></div>
+  </footer>
+</div>
+<div #about><h2>Sobre / Licenças</h2><p>__PRODUCT__ QS __VERSION__ · __COMPANY__<br/>Windows x86 · Base RustDesk 1.5.0</p><p>This Application uses Sciter Engine, copyright Terra Informatica Software, Inc.</p><button #sciter-site>https://sciter.com/</button><p>Fontes correspondentes: pacote de fontes desta versão, distribuído junto ao aplicativo.</p><pre>__NOTICE__
+
+__LICENSE__</pre><button #back>Voltar</button></div>
+</body>
+</html>

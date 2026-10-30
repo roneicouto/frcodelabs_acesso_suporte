@@ -1,0 +1,9 @@
+{
+  "target": "i686-pc-windows-msvc",
+  "rust": "1.75.0",
+  "sciter_rust_revision": "674e07d3066ca9a92ced3816203ab6b652629d1e",
+  "sciter_sdk_revision": "f33df075d9eb2f8d252cb88f1b2c8096e56197ed",
+  "sciter_dll_sha256": "285f3e6a051a7c61845cd7e4d2120781b6bdf411239f70a85c65b38a52d38f28",
+  "minimum_windows_target": "Windows 7 SP1",
+  "windows_7_runtime_validation": "pending"
+}

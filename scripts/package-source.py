@@ -1,4 +1,5 @@
 """Package source and build instructions without tool caches or credentials."""
+import argparse
 import json
 import subprocess
 import zipfile
@@ -7,7 +8,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "upstream"
 config = json.loads((ROOT / "config/client.json").read_text(encoding="utf-8"))
-output = ROOT / "dist" / f"{config.get('full_app_name', 'FRCodeLabs')}-{config['version']}-source.zip"
+parser = argparse.ArgumentParser()
+parser.add_argument('--variant', choices=['qs-x86'])
+args = parser.parse_args()
+variant = f'-{args.variant}' if args.variant else ''
+output = ROOT / "dist" / f"{config.get('full_app_name', 'FRCodeLabs')}-{config['version']}{variant}-source.zip"
 output.parent.mkdir(parents=True, exist_ok=True)
 
 
