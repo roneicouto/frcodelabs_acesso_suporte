@@ -42,7 +42,7 @@ Para os fontes correspondentes, sem substituir o ZIP histórico da versão x64:
 python scripts/package-source.py --variant qs-x86
 ```
 
-Isso gera `dist/CFLink-1.0.14-qs-x86-source.zip`, incluindo os scripts, template,
+Isso gera `dist/CFLink-1.0.15-qs-x86-source.zip`, incluindo os scripts, template,
 configuração sanitizada e a licença Sciter. Senha padrão, endereços ID/relay,
 constantes operacionais e arquivo de chave pública ficam sem os valores reais
 no ZIP. A compilação usa o JSON e a chave da cópia privada; o instalador mantém
@@ -72,6 +72,17 @@ ficam em `scripts/cf_qs_x86.rs`, `scripts/windows-x86/index.html` e no preparado
 específico. Os hooks e recursos são aplicados somente ao snapshot x86.
 
 ## Atualizações e publicação
+
+Na 1.0.15, o ícone da janela usa a marca, a altura mínima acompanha o conteúdo
+e a confirmação de atualização acontece dentro do QS. Para clientes x86
+1.0.13/1.0.14 cujo botão não responde, distribua o novo portátil manualmente
+uma vez; a interface antiga não recebe essa correção antes de ser substituída.
+
+O teste `scripts/tests/verify-qs-x86-ui.py` renderiza o HTML real com backend
+offline e verifica altura, confirmar/cancelar, chamada do aplicador e fechamento.
+O host é compilado de `scripts/tests/sciter-ui-host.rs` com o sciter-rs x86
+fixado em `config/windows-x86.json`. Passe `--host <exe>` e `--dll <sciter.dll>`.
+Esse teste de interface complementa os testes nativos do helper; não os substitui.
 
 Desde 1.0.14, publique o QS x86 junto de Full x64 e QS x64 na release principal.
 O asset estável é `CFLink-Windows-QS-x86.exe`. Depois de gerar os dois ZIPs

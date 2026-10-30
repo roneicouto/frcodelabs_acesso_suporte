@@ -3,8 +3,8 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <style>
 @import url(common.css);
-html { background:#24252b; color:#f5f5f5; font:14px "Segoe UI"; }
-body { margin:22px; flow:vertical; }
+html { background:#24252b; color:#f5f5f5; font:14px "Segoe UI"; overflow:hidden; }
+body { margin:18px; flow:vertical; }
 .brand { flow:horizontal; vertical-align:middle; margin-bottom:24px; }
 .brand img { width:40px; height:40px; margin-right:12px; }
 .title { font-size:24px; font-weight:bold; }
@@ -25,6 +25,8 @@ button.primary { background:#7c3aed; border-color:#7c3aed; }
 footer { border-top:1px solid #41414a; margin-top:12px; padding-top:12px; color:#bbb; font-size:12px; }
 #update { margin-top:12px; background:#2c2d35; padding:12px; border-radius:8px; }
 #update-actions { margin-top:8px; flow:horizontal; border-spacing:8px; }
+#update-confirm { display:none; margin-top:10px; }
+#update-confirm .row { margin-top:10px; border-spacing:8px; }
 #connection { margin-top:16px; color:#22c6b0; }
 #about { display:none; }
 #about pre { white-space:pre-wrap; font:11px "Segoe UI"; height:260px; overflow:auto; }
@@ -32,6 +34,35 @@ footer { border-top:1px solid #41414a; margin-top:12px; padding-top:12px; color:
 <script type="text/tiscript">
 include "common.tis";
 var deferred = false;
+var confirming = false;
+var fitPending = false;
+var fittedOnce = false;
+function fitWindow() {
+  if (fitPending) return;
+  fitPending = true;
+  self.timer(50ms, function() {
+    fitPending = false;
+    var (x,y,w,h) = view.box(#rectw, #border, #screen);
+    var (cx,cy,cw,ch) = view.box(#rectw, #client, #screen);
+    var (sx,sy,sw,sh) = view.screenBox(#workarea, #rectw);
+    var content = $(#main).style#display == "none" ? $(#about) : $(#main);
+    var contentHeight = content.box(#height, #border) + scaleIt(36);
+    var clientWanted = contentHeight + scaleIt(4);
+    if (clientWanted < scaleIt(520)) clientWanted = scaleIt(520);
+    if (clientWanted > sh-(h-ch)) clientWanted = sh-(h-ch);
+    view.windowMinSize = (scaleIt(340), clientWanted);
+    var wanted = clientWanted + h - ch;
+    if (!fittedOnce || h < wanted) {
+      if (y+wanted > sy+sh) y = sy+sh-wanted;
+      if (y < sy) y = sy;
+      view.move(x, y, w, wanted);
+    }
+    fittedOnce = true;
+    // On displays shorter than the content, scrolling is preferable to hiding controls.
+    self.style#overflow-y = contentHeight > sh-(h-ch) ? "auto" : "hidden";
+    return false;
+  });
+}
 function refresh() {
   try {
     var id = handler.get_id();
@@ -45,12 +76,15 @@ function refresh() {
     $(#download).style#display = status.phase == "available" && !deferred ? "block" : "none";
     $(#later).style#display = status.phase == "available" && !deferred ? "block" : "none";
     $(#apply).style#display = status.phase == "ready" ? "block" : "none";
+    if (status.phase != "ready") confirming = false;
+    $(#update-confirm).style#display = confirming ? "block" : "none";
+    fitWindow();
   } catch(e) { stdout.println(e); }
   return true;
 }
 function self.ready() {
-  view.windowMinSize = (scaleIt(320), scaleIt(600));
-  centerize(scaleIt(340), scaleIt(640));
+  view.windowMinSize = (scaleIt(340), scaleIt(560));
+  centerize(scaleIt(360), scaleIt(680));
   refresh();
   handler.cf_qs_check();
   self.timer(1000ms, refresh);
@@ -65,13 +99,28 @@ event click $(#check) { deferred = false; handler.cf_qs_check(); refresh(); }
 event click $(#download) { handler.cf_qs_download(); refresh(); }
 event click $(#later) { deferred = true; refresh(); }
 event click $(#apply) {
-  var answer = view.msgbox { type:#question, title:"Atualizar aplicativo", content:"A atualização fechará o QS e interromperá o suporte. Deseja atualizar e reabrir?", buttons:[#yes,#no] };
-  if (answer == #yes && handler.cf_qs_apply()) view.close();
+  confirming = true;
   refresh();
 }
+event click $(#cancel-update) { confirming = false; refresh(); }
+event click $(#confirm-update) {
+  $(#confirm-update).state.disabled = true;
+  $(#update-text).text = "Preparando atualização...";
+  self.timer(100ms, function() {
+    try {
+      if (handler.cf_qs_apply()) { view.close(); return false; }
+      refresh();
+    } catch(e) {
+      $(#update-text).text = "Não foi possível iniciar a atualização. " + e;
+      fitWindow();
+    }
+    $(#confirm-update).state.disabled = false;
+    return false;
+  });
+}
 event click $(#exit) { view.close(); }
-event click $(#show-about) { $(#main).style#display = "none"; $(#about).style#display = "block"; }
-event click $(#back) { $(#about).style#display = "none"; $(#main).style#display = "block"; }
+event click $(#show-about) { $(#main).style#display = "none"; $(#about).style#display = "block"; fitWindow(); }
+event click $(#back) { $(#about).style#display = "none"; $(#main).style#display = "block"; fitWindow(); }
 event click $(#sciter-site) { handler.open_url("https://sciter.com/"); }
 </script>
 </head>
@@ -83,7 +132,7 @@ event click $(#sciter-site) { handler.open_url("https://sciter.com/"); }
   <div .field><div .label>ID</div><input|text #id readonly value="Aguardando ID..." /></div>
   <div .field><div .label>Senha de uso único</div><div .row><input|text #password readonly value="—" /><button #refresh-password title="Gerar nova senha">↻</button></div></div>
   <footer><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
-    <div #update><div #update-text>Verificando atualização...</div><div #update-actions><button #check>Verificar</button><button #download .primary style="display:none">Baixar</button><button #later style="display:none">Mais tarde</button><button #apply .primary style="display:none">Atualizar e reiniciar</button></div></div>
+    <div #update><div #update-text>Verificando atualização...</div><div #update-actions><button #check>Verificar</button><button #download .primary style="display:none">Baixar</button><button #later style="display:none">Mais tarde</button><button #apply .primary style="display:none">Atualizar e reiniciar</button></div><div #update-confirm>A atualização fechará o QS e interromperá o suporte. Deseja atualizar e reabrir?<div .row><button #cancel-update>Cancelar</button><button #confirm-update .primary>Confirmar e reiniciar</button></div></div></div>
     <div #connection>● Conectando ao servidor...</div>
     <div style="text-align:right; margin-top:18px"><button #exit>Sair</button></div>
   </footer>

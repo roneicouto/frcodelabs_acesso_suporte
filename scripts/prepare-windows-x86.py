@@ -75,6 +75,11 @@ def main():
         fn cf_qs_check();
         fn cf_qs_download();
         fn cf_qs_apply();''', 1)
+    old_icon = '    fn get_icon(&mut self) -> String {\n        get_icon()\n    }'
+    if text.count(old_icon) != 1:
+        raise RuntimeError('Unexpected Sciter window-icon hook')
+    icon_uri = 'data:image/png;base64,' + base64.b64encode((ROOT / 'branding/cf-link-symbol.png').read_bytes()).decode()
+    text = text.replace(old_icon, '    fn get_icon(&mut self) -> String {\n        ' + json.dumps(icon_uri) + '.to_owned()\n    }', 1)
     text = text.replace('        LocalConfig::set_size(x, y, w, h);', '        crate::portable_service::client::drop_portable_service_shared_memory();\n        LocalConfig::set_size(x, y, w, h);', 1)
     text = text.replace('log::debug!("Found dll:{}, \\n {:?}", p, sciter::set_library(&p));',
         'let sciter_result = sciter::set_library(&p);\n                log::debug!("Sciter runtime {}: {:?}", p, sciter_result);', 1)

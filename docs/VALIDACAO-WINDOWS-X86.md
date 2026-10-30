@@ -6,10 +6,10 @@ suportar Windows 7 SP1; a compatibilidade nesse sistema ainda precisa ser
 confirmada com o executável gerado. Os downloads estáveis x64 continuam disponíveis.
 
 1. Copie/baixe **CFLink-Windows-QS-x86.exe** (ou o nome local
-   `CFLinkQS-1.0.14-x86.exe`) e abra-o no Windows 7 SP1 de 32 bits.
+   `CFLinkQS-1.0.15-x86.exe`) e abra-o no Windows 7 SP1 de 32 bits.
    Não use somente o executável extraído sem `sciter.dll`.
 2. Confira se abre sem erro de DLL ou ponto de entrada, se os acentos aparecem
-   corretamente e se mostra **Versão 1.0.14 · 32 bits**, ID, senha temporária
+   corretamente e se mostra **Versão 1.0.15 · 32 bits**, ID, senha temporária
    de oito caracteres e estado **Pronto para receber suporte**.
 3. No Full x64 de outro computador, conecte ao ID usando a senha temporária.
    Verifique imagem, mouse, teclado e copiar/colar texto.
@@ -21,8 +21,9 @@ confirmada com o executável gerado. Os downloads estáveis x64 continuam dispon
    continuar disponível para novas sessões por esse aplicativo fechado.
 7. Confira que não existe campo para iniciar acesso a outro ID, editor de
    servidor ou instalação de serviço permanente.
-8. Use **Verificar** para testar a consulta HTTPS. O QS x86 1.0.13 do preview
-   deve encontrar o pacote 1.0.14 na release principal. Já na 1.0.14, uma nova
+8. Use **Verificar** para testar a consulta HTTPS. O QS x86 1.0.13/1.0.14
+   deve encontrar o pacote 1.0.15 na release principal, mas, se o botão antigo
+   não responder, instale o portátil novo manualmente uma vez. Já na 1.0.15, uma nova
    atualização depende de uma próxima versão numérica maior com o asset
    `CFLink-Windows-QS-x86.exe`. Não deve oferecer o pacote x64 nem a si mesma.
 
