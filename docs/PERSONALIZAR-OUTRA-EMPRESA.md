@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.16 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.17 e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -615,6 +615,23 @@ credenciais de clientes em uso.
 
 ## Prompt pronto para um agente de IA
 
+No QS Windows x64/x86, preserve as opções **Iniciar com o Windows** e **Iniciar
+minimizado**, ambas marcadas na primeira abertura, respeitando os valores
+salvos depois. O módulo `scripts/cf_qs_startup.rs` registra apenas a conta atual
+em HKCU/Run, com o nome interno QS e o caminho do portátil original; não deve
+registrar o Full, o executável temporário extraído ou um serviço. Não copie
+um caminho fixo da CF para a nova marca. Se o portátil mudar de pasta, abrir
+novamente atualiza o caminho quando a opção está ativa.
+
+Preserve também `scripts/cf_qs_startup.dart`, os hooks em `main.dart`/FFI e
+`scripts/prepare.py`, os métodos Sciter em `scripts/prepare-windows-x86.py` e
+os controles de `scripts/windows-x86/index.html`. Esses caminhos devem usar o
+mesmo módulo e as mesmas preferências. Não renomeie as chaves internas de
+preferência apenas para trocar a marca. Ao pedir os pacotes, informe ao
+responsável que o QS abrirá minimizado na primeira execução, sem serviço e
+sem disponibilidade anterior ao login. Não afirme que macOS/Android possuem
+essas opções Windows.
+
 Preencha os dados entre colchetes e entregue o texto abaixo com a cópia do projeto:
 
 ```text
@@ -654,7 +671,20 @@ Nunca solicite a chave privada nem use domínios de exemplo como configuração 
 Não altere config/source-lock.json, as restrições de conexão ou o dark fixo.
 Atualize update_repository para o repositório de releases da nova empresa.
 QS: somente receber, aplicativo aberto, senha temporária de oito caracteres
-OU aprovação local. Full: realizar e receber. Troque default_receive_password por uma senha própria da nova marca, conforme decisão do responsável.
+OU aprovação local, também aceitando a senha padrão própria sem exibi-la.
+Full: realizar e receber. Troque default_receive_password pela senha própria
+fornecida. Não envie automaticamente a senha padrão nas conexões de saída.
+Preserve Lembrar senha opcional por computador, recentes e favoritos, escala
+adaptada inicial, versão na tela e verificação/reparo do serviço do Full instalado.
+No QS Windows x64/x86, preserve Iniciar com o Windows e Iniciar minimizado,
+marcados por padrão e respeitando as escolhas salvas. Registre só o portátil
+original da conta atual; não crie serviço, não registre o Full e não copie
+um caminho fixo da CF. Use o módulo compartilhado cf_qs_startup.rs e preserve
+a interface Flutter/Sciter e os testes de caixa de seleção nativa.
+Preserve a consulta automática de atualizações com decisão do usuário e o fluxo
+Windows de download interno, verificação, confirmação, aplicação e reabertura.
+Alinhe nomes dos assets no Dart e nomes dos executáveis/processos no helper
+PowerShell à nova marca; não basta trocar o repositório no JSON.
 
 Leia os scripts e atualize tanto o JSON quanto os textos/cores fixos do overlay,
 os nomes dos pacotes, a verificação e a documentação. Preserve os identificadores

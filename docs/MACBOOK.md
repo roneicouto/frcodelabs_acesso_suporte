@@ -7,7 +7,7 @@ esses testes. Não foi executada uma compilação macOS no Windows.
 
 ## Estado atual e novidades a levar para o Mac
 
-Este guia considera os fontes da personalização **1.0.15**. Os DMGs publicados
+Este guia considera os fontes da personalização **1.0.14**. Os DMGs publicados
 até esta revisão continuam em **1.0.2**: eles não recebem recursos novos apenas
 porque o código ou a tag de uma release mudou. Recompile e valide no Mac.
 

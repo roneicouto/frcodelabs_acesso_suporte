@@ -78,6 +78,9 @@ def main():
         "}\n",
     )
     write_if_changed(SOURCE / "src/cf_link.rs", (ROOT / "scripts/cf_link.rs").read_text(encoding="utf-8"))
+    write_if_changed(SOURCE / "src/cf_qs_startup.rs", (ROOT / "scripts/cf_qs_startup.rs").read_text(encoding="utf-8"))
+    replace_once(SOURCE / "src/lib.rs", 'mod lang;',
+        '#[cfg(all(windows, feature = "cf-qs"))]\npub mod cf_qs_startup;\nmod lang;')
     write_if_changed(SOURCE / "libs/portable/src/cf_installer.rs",
         (ROOT / "scripts/cf_portable_installer.rs").read_text(encoding="utf-8").replace(
             '"__CF_FULL_APP_NAME__"', json.dumps(config["full_app_name"])))
@@ -161,7 +164,7 @@ def main():
     for old, new in colors.items():
         replace_once(SOURCE / "flutter/lib/common.dart", old, new)
     write_if_changed(SOURCE / "flutter/lib/cf_legal.dart", (ROOT / "scripts/cf_legal.dart").read_text(encoding="utf-8"))
-    for name in ["cf_update.dart", "cf_update_model.dart", "cf_update_download.dart", "cf_update_panel.dart", "cf_update_launcher.dart", "cf_service.dart", "cf_service_recovery.dart"]:
+    for name in ["cf_update.dart", "cf_update_model.dart", "cf_update_download.dart", "cf_update_panel.dart", "cf_update_launcher.dart", "cf_service.dart", "cf_service_recovery.dart", "cf_qs_startup.dart"]:
         write_if_changed(SOURCE / "flutter/lib" / name, (ROOT / "scripts" / name).read_text(encoding="utf-8"))
     write_if_changed(SOURCE / "flutter/test/cf_update_test.dart", (ROOT / "scripts/tests/cf_update_test.dart").read_text(encoding="utf-8"))
     write_if_changed(SOURCE / "flutter/test/cf_service_recovery_test.dart", (ROOT / "scripts/tests/cf_service_recovery_test.dart").read_text(encoding="utf-8"))
@@ -169,14 +172,43 @@ def main():
     write_if_changed(SOURCE / "flutter/assets/cf_service_windows.ps1", (ROOT / "scripts/cf_service_windows.ps1").read_text(encoding="utf-8"))
     replace_once(SOURCE / "flutter/pubspec.yaml", "  http: ^1.1.0", "  http: ^1.1.0\n  crypto: 3.0.6")
     replace_once(SOURCE / "libs/portable/src/main.rs", "    cmd.env(APPNAME_RUNTIME_ENV_KEY, exe_name);", "    cmd.env(APPNAME_RUNTIME_ENV_KEY, exe_name);\n    cmd.env(\"CFLINK_PORTABLE_SOURCE\", &exe);")
-    replace_once(SOURCE / "src/flutter_ffi.rs", "pub fn main_get_common(key: String) -> String {", '''pub fn main_get_common(key: String) -> String {
-    #[cfg(all(windows, any(feature = "cf-full", feature = "cf-qs")))]
+    ffi = SOURCE / "src/flutter_ffi.rs"
+    installed_hook = '''    #[cfg(all(windows, any(feature = "cf-full", feature = "cf-qs")))]
     if key == "cf-installed-exe" {
         return crate::cf_link::installed_update_exe();
+    }
+'''
+    startup_hook = '''    #[cfg(all(windows, feature = "cf-qs"))]
+    if key == "cf-qs-startup" { return crate::cf_qs_startup::status(); }
+'''
+    text = ffi.read_text(encoding="utf-8").replace(installed_hook, '').replace(startup_hook, '')
+    signature = 'pub fn main_get_common(key: String) -> String {\n'
+    if text.count(signature) != 1:
+        raise RuntimeError('Unexpected main_get_common hook')
+    write_if_changed(ffi, text.replace(signature, signature + installed_hook + startup_hook, 1))
+    replace_once(SOURCE / "src/flutter_ffi.rs", 'pub fn main_set_common(_key: String, _value: String) {', '''pub fn main_set_common(_key: String, _value: String) {
+    #[cfg(all(windows, feature = "cf-qs"))]
+    if _key == "cf-qs-startup-init" {
+        crate::cf_qs_startup::initialize(); return;
+    } else if _key == "cf-qs-startup-set" {
+        crate::cf_qs_startup::configure(&_value); return;
     }''')
     replace_once(SOURCE / "flutter/lib/common.dart", "import 'dart:math';", "import 'dart:math';\nimport 'cf_legal.dart';")
     replace_once(SOURCE / "flutter/lib/common.dart", "import 'cf_legal.dart';", "import 'cf_legal.dart';\nimport 'cf_update.dart';")
     replace_once(SOURCE / "flutter/lib/common.dart", "import 'cf_update.dart';", "import 'cf_update.dart';\nimport 'cf_service.dart';")
+    replace_once(SOURCE / "flutter/lib/common.dart", "import 'cf_service.dart';", "import 'cf_service.dart';\nimport 'cf_qs_startup.dart';")
+    main_dart = SOURCE / "flutter/lib/main.dart"
+    replace_once(main_dart, "import 'common.dart';", "import 'common.dart';\nimport 'cf_qs_startup.dart';")
+    replace_once(main_dart, '''      windowManager.show();
+      windowManager.focus();
+      // Move registration of active main window here''', '''      if (await CfQsStartup.initializeMainWindow()) {
+        await windowManager.show();
+        await windowManager.minimize();
+      } else {
+        windowManager.show();
+        windowManager.focus();
+      }
+      // Move registration of active main window here''')
     previous_legal_link = '''Widget cfLegalLink(BuildContext context) => Column(children: [
   CfLegalButton(isQs: bind.isIncomingOnly()),
   CfUpdateNotice(isQs: bind.isIncomingOnly()),
@@ -194,9 +226,14 @@ def main():
     legal_link = previous_padded_link.replace(
         '    CfUpdateNotice(isQs: bind.isIncomingOnly()),',
         '    CfUpdateNotice(isQs: bind.isIncomingOnly()),\n    if (!bind.isIncomingOnly()) const CfServiceStatus(),')
+    legal_link = legal_link.replace('    CfLegalButton(isQs: bind.isIncomingOnly()),',
+        '    if (bind.isIncomingOnly()) const CfQsStartupOptions(),\n    CfLegalButton(isQs: bind.isIncomingOnly()),')
     legacy_link = 'Widget cfLegalLink(BuildContext context) => CfLegalButton(isQs: bind.isIncomingOnly());'
     common = SOURCE / "flutter/lib/common.dart"
     text = common.read_text(encoding="utf-8").replace(previous_legal_link, legal_link).replace(previous_padded_link, legal_link)
+    old_service_link = previous_padded_link.replace('    CfUpdateNotice(isQs: bind.isIncomingOnly()),',
+        '    CfUpdateNotice(isQs: bind.isIncomingOnly()),\n    if (!bind.isIncomingOnly()) const CfServiceStatus(),')
+    text = text.replace(old_service_link, legal_link)
     if legal_link in text:
         text = text.replace(legacy_link + '\n\n', '')
     elif legacy_link in text:
@@ -209,6 +246,8 @@ def main():
     write_if_changed(common, text)
     replace_once(common, 'Widget loadPowered(BuildContext context) {', 'Widget loadPowered(BuildContext context) {\n' + guard)
     replace_once(SOURCE / "flutter/lib/desktop/pages/desktop_home_page.dart", '      if (!isOutgoingOnly) buildPasswordBoard(context),', '      if (!isOutgoingOnly) buildPasswordBoard(context),\n      if (MyTheme.isDarkOnly) Center(child: cfLegalLink(context)),')
+    replace_once(SOURCE / "flutter/lib/desktop/pages/desktop_home_page.dart", '  _updateWindowSize() {',
+        '  _updateWindowSize() async {\n    if (await windowManager.isMinimized()) return;')
     replace_once(SOURCE / "flutter/lib/mobile/pages/server_page.dart", '                        buildPresetPasswordWarningMobile(),', '                        if (MyTheme.isDarkOnly) cfLegalLink(context),\n                        buildPresetPasswordWarningMobile(),')
     # The existing assets/ directory is declared in pubspec.yaml.
     legal_info = {

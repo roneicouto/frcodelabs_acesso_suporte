@@ -15,24 +15,35 @@ ROOT = Path(__file__).resolve().parents[2]
 MOCK = '''
 var applyCalls=0;
 var testPhase="ready";
+var startup={start_with_windows:true,start_minimized:true,error:""};
 function scaleIt(n){return n;}
 function centerize(w,h){view.move(100,100,w,h);}
 var handler={get_id:function(){return "123456789";},temporary_password:function(){return "test1234";},
 get_connect_status:function(){return [1];},cf_qs_check:function(){},
 closing:function(x,y,w,h){stdout.println("CLOSED applyCalls="+applyCalls);},
 cf_qs_status:function(){return JSON.stringify({phase:testPhase,detail:"Download verificado. Pronto para atualizar.",busy:false});},
-cf_qs_apply:function(){++applyCalls;stdout.println("APPLY CALLED");return true;}};
+cf_qs_apply:function(){++applyCalls;stdout.println("APPLY CALLED");return true;},
+cf_qs_startup_init:function(){return JSON.stringify(startup);},
+cf_qs_startup_set:function(json){var values=JSON.parse(json);for(var key in values)startup[key]=values[key];return JSON.stringify(startup);}};
 '''
 TEST = '''
 var step=0;
 self.timer(1200ms,function(){
  ++step;
+ if(step==1){stdout.println("MINIMIZED="+(view.windowState==View.WINDOW_MINIMIZED));return true;}
+ if(step==2){stdout.println("STILL_MINIMIZED="+(view.windowState==View.WINDOW_MINIMIZED));view.windowState=View.WINDOW_SHOWN;return true;}
  var (x,y,w,h)=view.box(#rectw,#border,#screen);
  var (a,b,cw,ch)=view.box(#rectw,#client,#screen);
  stdout.println("GEOMETRY step="+step+" outer="+w+"x"+h+" client="+cw+"x"+ch+" main="+$(#main).box(#height,#border));
- if(step==1){$(#apply).sendEvent("click");stdout.println("CONFIRM="+confirming);}
- if(step==2){$(#cancel-update).sendEvent("click");stdout.println("CANCEL="+confirming+" applyCalls="+applyCalls);}
- if(step==4){$(#apply).sendEvent("click");$(#confirm-update).sendEvent("click");return false;}
+ if(step==3){
+   stdout.println("DEFAULTS="+$(#start-windows).value+","+$(#start-minimized).value);
+   $(#start-windows).value=false;$(#start-windows).sendEvent(Event.BUTTON_STATE_CHANGED);
+   $(#start-minimized).value=false;$(#start-minimized).sendEvent(Event.BUTTON_STATE_CHANGED);
+   stdout.println("SAVED="+startup.start_with_windows+","+startup.start_minimized);
+   $(#apply).sendEvent("click");stdout.println("CONFIRM="+confirming);
+ }
+ if(step==4){$(#cancel-update).sendEvent("click");stdout.println("CANCEL="+confirming+" applyCalls="+applyCalls);}
+ if(step==6){$(#apply).sendEvent("click");$(#confirm-update).sendEvent("click");return false;}
  return true;
 });
 '''
@@ -57,6 +68,8 @@ def main():
                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=15)
     output = result.stdout+'\n'+result.stderr
     assert result.returncode == 0 and 'ERROR:TIS' not in output, output
+    assert 'MINIMIZED=true' in output and 'STILL_MINIMIZED=true' in output, output
+    assert 'DEFAULTS=true,true' in output and 'SAVED=false,false' in output, output
     assert 'CONFIRM=true' in output and 'CANCEL=false applyCalls=0' in output, output
     assert output.count('APPLY CALLED') == 1 and 'CLOSED applyCalls=1' in output, output
     rows = re.findall(r'GEOMETRY step=(\d+) outer=(\d+)x(\d+) client=(\d+)x(\d+) main=(\d+)', output)
@@ -64,7 +77,7 @@ def main():
     for _, _, _, _, client_height, main_height in rows:
         assert int(main_height)+36 <= int(client_height), output
     assert rows[2][2] == rows[3][2], 'Window grows on each refresh: '+output
-    print('PASS: actual Sciter HTML fits content, confirms/cancels, calls apply once and closes.')
+    print('PASS: QS defaults checked, starts/stays minimized, saves opt-out, fits content and retains update confirmation.')
 
 
 if __name__ == '__main__':

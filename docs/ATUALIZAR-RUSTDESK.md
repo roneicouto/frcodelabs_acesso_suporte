@@ -83,6 +83,14 @@ SP1 não substitui testar a versão recompilada nesse sistema.
 
 ## Publicação e atualização dos clientes instalados
 
+Preserve as opções QS de inicialização da 1.0.17 ao atualizar a base:
+`scripts/cf_qs_startup.rs` (preferências e HKCU/Run), `cf_qs_startup.dart`
+(controles Flutter), os hooks de `main.dart`/FFI e o equivalente Sciter.
+As duas opções são ativas por padrão, mas um `N` salvo pelo usuário deve
+continuar desativado após atualizar. Não registre o Full, um serviço ou o
+executável extraído em temporários. O registro Run inicia na conta ao fazer
+login, conforme a [documentação da Microsoft](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys).
+
 **Toda release Windows deve incluir Full x64, QS x64 e QS x86**, com a mesma
 versão, além dos fontes correspondentes. O QS x86 não deve ficar somente em
 um preview separado. Compile os dois fluxos e prepare o conjunto completo:
@@ -122,7 +130,7 @@ que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
 preservando a oferta de fontes e a configuração funcional dos instaladores.
 
-A versão de personalização, atualmente `1.0.16`, e a versão base RustDesk, hoje
+A versão de personalização, atualmente `1.0.17`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 

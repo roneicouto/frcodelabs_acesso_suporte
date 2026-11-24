@@ -28,6 +28,12 @@ o conteúdo para impedir que esses valores reapareçam em outro arquivo exportad
 
 ## QS adicional para Windows 32 bits
 
+No QS Windows x64/x86, desde 1.0.17, **Iniciar com o Windows** e **Iniciar
+minimizado** vêm marcados por padrão. As escolhas ficam salvas. O início
+automático ocorre ao entrar na conta atual e usa o portátil original, que deve
+permanecer na pasta; a janela fica na barra de tarefas e fechar encerra o QS.
+O Full não recebe essas opções.
+
 Desde a release 1.0.14, o QS x86 acompanha sempre o Full x64 e o QS x64 na
 release principal. `python scripts/prepare-release.py` exige os três pacotes
 Windows e os fontes sanitizados antes de preparar a publicação conjunta.

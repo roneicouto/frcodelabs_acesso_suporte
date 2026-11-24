@@ -42,7 +42,7 @@ Para os fontes correspondentes, sem substituir o ZIP histórico da versão x64:
 python scripts/package-source.py --variant qs-x86
 ```
 
-Isso gera `dist/CFLink-1.0.16-qs-x86-source.zip`, incluindo os scripts, template,
+Isso gera `dist/CFLink-1.0.17-qs-x86-source.zip`, incluindo os scripts, template,
 configuração sanitizada e a licença Sciter. Senha padrão, endereços ID/relay,
 constantes operacionais e arquivo de chave pública ficam sem os valores reais
 no ZIP. A compilação usa o JSON e a chave da cópia privada; o instalador mantém
@@ -51,6 +51,14 @@ Preserve o exportador e cumpra a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público).
 
 ## Comportamento
+
+Desde 1.0.17, o QS x86 e o QS x64 oferecem **Iniciar com o Windows** e **Iniciar
+minimizado**, ambas ativas na primeira abertura. Preferências explícitas são
+preservadas. A inicialização usa HKCU/Run e o portátil original da conta atual;
+ao mover o arquivo, abra-o no novo local. Não instala serviço. Minimizar mantém
+o aplicativo aberto; fechar continua encerrando o suporte. O teste offline
+Sciter verifica que as atualizações da tela não restauram a janela minimizada
+e que o evento nativo da caixa de seleção salva o desmarque.
 
 - Somente recebe conexões pelo servidor/chave fixados; sem editor de servidor,
   área de acesso de saída ou instalação de serviço permanente.

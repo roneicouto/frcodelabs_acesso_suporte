@@ -30,6 +30,10 @@ footer { border-top:1px solid #41414a; margin-top:12px; padding-top:12px; color:
 #connection { margin-top:16px; color:#22c6b0; }
 #about { display:none; }
 #about pre { white-space:pre-wrap; font:11px "Segoe UI"; height:260px; overflow:auto; }
+#startup-options { margin:8px 0 12px; font-size:12px; }
+#startup-options button { display:block; width:*; background:none; border:none; border-radius:0; padding:3px 0; }
+#startup-hint { color:#aaa; font-size:11px; }
+#startup-error { color:#ffbc71; font-size:11px; }
 </style>
 <script type="text/tiscript">
 include "common.tis";
@@ -38,10 +42,12 @@ var confirming = false;
 var fitPending = false;
 var fittedOnce = false;
 function fitWindow() {
+  if (view.windowState == View.WINDOW_MINIMIZED) return;
   if (fitPending) return;
   fitPending = true;
   self.timer(50ms, function() {
     fitPending = false;
+    if (view.windowState == View.WINDOW_MINIMIZED) return false;
     var (x,y,w,h) = view.box(#rectw, #border, #screen);
     var (cx,cy,cw,ch) = view.box(#rectw, #client, #screen);
     var (sx,sy,sw,sh) = view.screenBox(#workarea, #rectw);
@@ -88,6 +94,37 @@ function self.ready() {
   refresh();
   handler.cf_qs_check();
   self.timer(1000ms, refresh);
+  try {
+    var startup = JSON.parse(handler.cf_qs_startup_init());
+    showStartup(startup);
+    if (startup.start_minimized) self.timer(150ms, function() {
+      view.windowState = View.WINDOW_MINIMIZED;
+      return false;
+    });
+  } catch(e) { $(#startup-error).text = "Não foi possível carregar as opções de inicialização. " + e; }
+}
+function showStartup(state) {
+  $(#start-windows).value = state.start_with_windows;
+  $(#start-minimized).value = state.start_minimized;
+  $(#startup-error).text = state.error || "";
+  $(#startup-hint).style#display = state.start_with_windows ? "block" : "none";
+  fitWindow();
+}
+function setStartup(key, enabled) {
+  try {
+    var values = {}; values[key] = enabled;
+    showStartup(JSON.parse(handler.cf_qs_startup_set(JSON.stringify(values))));
+  } catch(e) { $(#startup-error).text = "Não foi possível salvar a opção. " + e; }
+}
+function self.onControlEvent(evt) {
+  if (evt.type != Event.BUTTON_STATE_CHANGED) return false;
+  if (evt.target == $(#start-windows)) {
+    setStartup("start_with_windows", $(#start-windows).value); return true;
+  }
+  if (evt.target == $(#start-minimized)) {
+    setStartup("start_minimized", $(#start-minimized).value); return true;
+  }
+  return false;
 }
 function self.closing() {
   var (x,y,w,h) = view.box(#rectw, #border, #screen);
@@ -131,7 +168,7 @@ event click $(#sciter-site) { handler.open_url("https://sciter.com/"); }
   <div .hint>Para receber suporte, informe seu ID e senha ou aprove a solicitação de acesso.</div>
   <div .field><div .label>ID</div><input|text #id readonly value="Aguardando ID..." /></div>
   <div .field><div .label>Senha de uso único</div><div .row><input|text #password readonly value="—" /><button #refresh-password title="Gerar nova senha">↻</button></div></div>
-  <footer><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
+  <footer><div #startup-options><button|checkbox #start-windows checked>Iniciar com o Windows</button><button|checkbox #start-minimized checked>Iniciar minimizado</button><div #startup-hint>Mantenha o portátil nesta pasta.</div><div #startup-error></div></div><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
     <div #update><div #update-text>Verificando atualização...</div><div #update-actions><button #check>Verificar</button><button #download .primary style="display:none">Baixar</button><button #later style="display:none">Mais tarde</button><button #apply .primary style="display:none">Atualizar e reiniciar</button></div><div #update-confirm>A atualização fechará o QS e interromperá o suporte. Deseja atualizar e reabrir?<div .row><button #cancel-update>Cancelar</button><button #confirm-update .primary>Confirmar e reiniciar</button></div></div></div>
     <div #connection>● Conectando ao servidor...</div>
     <div style="text-align:right; margin-top:18px"><button #exit>Sair</button></div>

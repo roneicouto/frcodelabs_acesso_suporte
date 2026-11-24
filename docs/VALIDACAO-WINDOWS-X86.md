@@ -6,10 +6,12 @@ suportar Windows 7 SP1; a compatibilidade nesse sistema ainda precisa ser
 confirmada com o executável gerado. Os downloads estáveis x64 continuam disponíveis.
 
 1. Copie/baixe **CFLink-Windows-QS-x86.exe** (ou o nome local
-   `CFLinkQS-1.0.16-x86.exe`) e abra-o no Windows 7 SP1 de 32 bits.
+   `CFLinkQS-1.0.17-x86.exe`) e abra-o no Windows 7 SP1 de 32 bits.
    Não use somente o executável extraído sem `sciter.dll`.
+   Na primeira abertura, a janela inicia minimizada: restaure-a pelo ícone
+   do QS na barra de tarefas para continuar o teste.
 2. Confira se abre sem erro de DLL ou ponto de entrada, se os acentos aparecem
-   corretamente e se mostra **Versão 1.0.16 · 32 bits**, ID, senha temporária
+   corretamente e se mostra **Versão 1.0.17 · 32 bits**, ID, senha temporária
    de oito caracteres e estado **Pronto para receber suporte**.
 3. No Full x64 de outro computador, conecte ao ID usando a senha temporária.
    Verifique imagem, mouse, teclado e copiar/colar texto.
@@ -28,6 +30,13 @@ confirmada com o executável gerado. Os downloads estáveis x64 continuam dispon
    Já na 1.0.16, uma nova
    atualização depende de uma próxima versão numérica maior com o asset
    `CFLink-Windows-QS-x86.exe`. Não deve oferecer o pacote x64 nem a si mesma.
+
+9. Confira as duas opções marcadas na primeira execução: **Iniciar com o
+   Windows** e **Iniciar minimizado**. Desmarque ambas, feche e abra novamente:
+   as opções devem permanecer desmarcadas e a janela deve abrir normalmente.
+   Reative-as e valide, no piloto, sair/entrar na conta do Windows: o portátil
+   deve iniciar minimizado. Desativar a primeira deve impedir esse início no
+   próximo login; mantenha o executável no caminho em que foi configurado.
 
 Se falhar, informe o passo, a mensagem exata (ou captura), a edição/arquitetura
 do Windows e se o SP1 está instalado. Não envie a senha padrão, chaves privadas
