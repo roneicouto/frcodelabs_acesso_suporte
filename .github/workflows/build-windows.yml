@@ -12,6 +12,7 @@ on:
           - both
           - full
           - qs
+          - qs-x86
       publish_release:
         description: 'Publicar automaticamente no repositório de releases (frcodelabs-releases)'
         required: false
@@ -78,20 +79,37 @@ jobs:
         run: |
           .\scripts\setup-windows.ps1
 
-      - name: Build Windows Executables
+      - name: Build Windows x64 Executables
+        if: ${{ (github.event.inputs.profile || 'both') != 'qs-x86' }}
         shell: powershell
         run: |
           .\scripts\build-windows.ps1 -Profile ${{ github.event.inputs.profile || 'both' }}
 
-      - name: Verify Windows Binaries
+      - name: Verify Windows x64 Binaries
+        if: ${{ (github.event.inputs.profile || 'both') != 'qs-x86' }}
         shell: powershell
         run: |
           python .\scripts\verify-windows.py
+
+      - name: Build Windows QS x86 (Sciter)
+        if: ${{ (github.event.inputs.profile || 'both') == 'both' || (github.event.inputs.profile || 'both') == 'qs-x86' }}
+        shell: powershell
+        run: |
+          .\scripts\build-windows-x86.ps1
+
+      - name: Verify Windows QS x86 Binary
+        if: ${{ (github.event.inputs.profile || 'both') == 'both' || (github.event.inputs.profile || 'both') == 'qs-x86' }}
+        shell: powershell
+        run: |
+          python .\scripts\verify-windows-x86.py
 
       - name: Package Source Code (AGPL Compliance)
         shell: powershell
         run: |
           python .\scripts\package-source.py
+          if ('${{ github.event.inputs.profile || 'both' }}' -in @('both', 'qs-x86')) {
+            python .\scripts\package-source.py --variant qs-x86
+          }
           python .\scripts\release-manifest.py
 
       - name: Upload Windows Artifacts
@@ -136,9 +154,12 @@ jobs:
           foreach ($File in @(
             "dist\windows\FRCodeLabs-Windows-Full-install.exe",
             "dist\windows\FRCodeLabs-Windows-QS.exe",
+            "dist\windows\FRCodeLabs-Windows-QS-x86.exe",
             "dist\windows\FRCodeLabs-$Version-install.exe",
             "dist\windows\FRCodeLabsQS-$Version.exe",
+            "dist\windows\FRCodeLabsQS-$Version-x86.exe",
             "dist\FRCodeLabs-$Version-source.zip",
+            "dist\FRCodeLabs-$Version-qs-x86-source.zip",
             "dist\SHA256SUMS.txt",
             "dist\release-manifest.json"
           )) {

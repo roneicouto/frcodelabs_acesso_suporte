@@ -28,7 +28,7 @@ for name in ['LICENCE.txt', 'NOTICE.txt', 'SCITER-LICENSE.htm', 'BUILD-x86.json'
 manifest = ROOT / 'dist/release-manifest.json'
 if manifest.exists():
     rows = json.loads(manifest.read_text(encoding='utf-8'))['artifacts']
-    for name in [f"windows/CFLink-{config['version']}-install.exe", f"windows/CFLinkQS-{config['version']}.exe"]:
+    for name in [f"windows/{config['full_app_name']}-{config['version']}-install.exe", f"windows/{config['qs_app_name']}-{config['version']}.exe"]:
         artifact = ROOT / 'dist' / name
         previous = next((row for row in rows if row['file'] == name), None)
         if artifact.exists() and previous:
