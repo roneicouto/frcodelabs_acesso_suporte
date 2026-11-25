@@ -22,17 +22,19 @@ def main():
     args = parser.parse_args()
     config = json.loads((ROOT / 'config/client.json').read_text(encoding='utf-8'))
     version = config['version']
+    full = config.get('full_app_name', 'FRCodeLabs')
+    qs = config.get('qs_app_name', f'{full}QS')
     tag = 'v' + version
     # All three Windows binaries and both corresponding sources are mandatory.
     files = [
-        (f'windows/CFLink-{version}-install.exe', 'CFLink-Windows-Full-install.exe', version, 'windows', 'full', 'x64'),
-        (f'windows/CFLinkQS-{version}.exe', 'CFLink-Windows-QS.exe', version, 'windows', 'qs', 'x64'),
-        (f'windows/CFLinkQS-{version}-x86.exe', 'CFLink-Windows-QS-x86.exe', version, 'windows', 'qs', 'x86'),
-        (f'CFLink-{version}-source.zip', f'CFLink-{version}-source.zip', version, 'source', None, None),
-        (f'CFLink-{version}-qs-x86-source.zip', f'CFLink-{version}-qs-x86-source.zip', version, 'source', 'qs', 'x86'),
-        ('windows/cflink-1.0.2-arm64.dmg', 'CFLink-macOS-Full-arm64.dmg', '1.0.2', 'macos', 'full', 'arm64'),
-        ('windows/cflinkqs-1.0.2-arm64.dmg', 'CFLink-macOS-QS-arm64.dmg', '1.0.2', 'macos', 'qs', 'arm64'),
-        ('CFLink-1.0.2-source.zip', 'CFLink-1.0.2-source.zip', '1.0.2', 'source', None, None),
+        (f'windows/{full}-{version}-install.exe', f'{full}-Windows-Full-install.exe', version, 'windows', 'full', 'x64'),
+        (f'windows/{qs}-{version}.exe', f'{full}-Windows-QS.exe', version, 'windows', 'qs', 'x64'),
+        (f'windows/{qs}-{version}-x86.exe', f'{full}-Windows-QS-x86.exe', version, 'windows', 'qs', 'x86'),
+        (f'{full}-{version}-source.zip', f'{full}-{version}-source.zip', version, 'source', None, None),
+        (f'{full}-{version}-qs-x86-source.zip', f'{full}-{version}-qs-x86-source.zip', version, 'source', 'qs', 'x86'),
+        (f'windows/{full.lower()}-1.0.2-arm64.dmg', f'{full}-macOS-Full-arm64.dmg', '1.0.2', 'macos', 'full', 'arm64'),
+        (f'windows/{qs.lower()}-1.0.2-arm64.dmg', f'{full}-macOS-QS-arm64.dmg', '1.0.2', 'macos', 'qs', 'arm64'),
+        (f'{full}-1.0.2-source.zip', f'{full}-1.0.2-source.zip', '1.0.2', 'source', None, None),
     ]
     missing = [source for source, *_ in files if not (ROOT / 'dist' / source).is_file()]
     if missing:

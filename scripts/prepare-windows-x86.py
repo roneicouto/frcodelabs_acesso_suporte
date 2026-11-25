@@ -99,7 +99,7 @@ def main():
         html = html.replace(old, new)
     write(DEST / 'src/ui/index.html', '\ufeff' + html)
     common = DEST / 'src/ui/common.css'
-    write(common, common.read_text(encoding='utf-8') + '\nhtml { var(bg): #24252b; var(text): #f5f5f5; var(gray-bg): #191a1f; var(button): #7c3aed; var(accent): #7c3aed; var(border): #45454d; var(light-text): #aaa; }\nbody { background: color(bg); } button.button { color: #fff; }\n')
+    write(common, common.read_text(encoding='utf-8') + '\nhtml { var(bg): #111827; var(text): #F9FAFB; var(gray-bg): #1F2937; var(button): #306BEB; var(accent): #306BEB; var(border): #374151; var(light-text): #aaa; }\nbody { background: color(bg); } button.button { color: #fff; }\n')
     # Keep the existing approval/chat UI, with the shared forced dark palette.
     packer = DEST / 'libs/portable/src/main.rs'
     text = packer.read_text(encoding='utf-8').replace('.map(|stem| stem.trim().to_lowercase())', '.map(|stem| format!("{}-x86", stem.trim().to_lowercase()))')

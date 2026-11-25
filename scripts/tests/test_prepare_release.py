@@ -18,7 +18,7 @@ spec.loader.exec_module(release)
 class ReleaseCompletenessTests(unittest.TestCase):
     def make_project(self, root):
         (root / 'config').mkdir()
-        (root / 'config/client.json').write_text(json.dumps({'version': '9.0.0'}))
+        (root / 'config/client.json').write_text(json.dumps({'version': '9.0.0', 'full_app_name': 'CFLink', 'qs_app_name': 'CFLinkQS'}))
         (root / 'dist/windows').mkdir(parents=True)
         for name in ('CFLink-9.0.0-install.exe', 'CFLinkQS-9.0.0.exe', 'CFLinkQS-9.0.0-x86.exe'):
             data = bytearray(128)

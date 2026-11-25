@@ -48,14 +48,16 @@ def public_source_bytes(name, data, forbidden_passwords, connections=None):
     normalized = name.replace('\\', '/')
     if normalized.endswith('/config/client.json'):
         config = json.loads(data.decode('utf-8-sig'))
-        for field in ('default_receive_password', 'id_server', 'relay_server'):
+        for field in ('default_receive_password', 'secondary_receive_password', 'id_server', 'relay_server'):
             if field in config:
                 config[field] = ''
         data = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     elif normalized.endswith('/upstream/src/cf_link_config.rs'):
         text = '\n'.join(data.decode('utf-8-sig').splitlines()) + '\n'
-        text = re.sub(r'(?m)^pub const (DEFAULT_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*;[ \t]*$',
+        text = re.sub(r'(?m)^pub const (DEFAULT_RECEIVE_PASSWORD|SECONDARY_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*;[ \t]*$',
                       lambda m: f'pub const {m.group(1)}: &str = "";', text)
+        text = re.sub(r'(?m)^pub const (XOR_KEY|DEFAULT_RECEIVE_PASSWORD_ENC|SECONDARY_RECEIVE_PASSWORD_ENC|ID_SERVER_ENC|RELAY_SERVER_ENC|PUBLIC_KEY_ENC):[^\r\n]*;[ \t]*$',
+                      lambda m: f'pub const {m.group(1)}: &[u8] = &[];', text)
         data = text.encode('utf-8')
     elif normalized.endswith('/assets/id_ed25519.pub'):
         data = b''
@@ -77,11 +79,15 @@ def verify_public_zip(path, forbidden_passwords):
             normalized = name.replace('\\', '/')
             if normalized.endswith('/config/client.json'):
                 config = json.loads(data.decode('utf-8-sig'))
-                if any(config.get(field) for field in ('default_receive_password', 'id_server', 'relay_server')):
+                if any(config.get(field) for field in ('default_receive_password', 'secondary_receive_password', 'id_server', 'relay_server')):
                     raise ValueError('Public source configuration contains operational settings')
             if normalized.endswith('/upstream/src/cf_link_config.rs'):
-                matches = re.findall(r'(?m)^pub const (?:DEFAULT_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*=\s*([^;]+);', data.decode('utf-8-sig'))
+                content = data.decode('utf-8-sig')
+                matches = re.findall(r'(?m)^pub const (?:DEFAULT_RECEIVE_PASSWORD|SECONDARY_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*=\s*([^;]+);', content)
                 if any(value.strip() != '""' for value in matches):
+                    raise ValueError('Public generated constant contains operational settings')
+                enc_matches = re.findall(r'(?m)^pub const (?:XOR_KEY|DEFAULT_RECEIVE_PASSWORD_ENC|SECONDARY_RECEIVE_PASSWORD_ENC|ID_SERVER_ENC|RELAY_SERVER_ENC|PUBLIC_KEY_ENC):[^\r\n]*=\s*([^;]+);', content)
+                if any(value.strip() != '&[]' for value in enc_matches):
                     raise ValueError('Public generated constant contains operational settings')
             if normalized.endswith('/assets/id_ed25519.pub') and data.strip():
                 raise ValueError('Public source contains an operational public key')
