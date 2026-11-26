@@ -42,12 +42,12 @@ var confirming = false;
 var fitPending = false;
 var fittedOnce = false;
 function fitWindow() {
-  if (view.windowState == View.WINDOW_MINIMIZED) return;
+  if (view.windowState == View.WINDOW_MINIMIZED || view.windowState == View.WINDOW_HIDDEN) return;
   if (fitPending) return;
   fitPending = true;
   self.timer(50ms, function() {
     fitPending = false;
-    if (view.windowState == View.WINDOW_MINIMIZED) return false;
+    if (view.windowState == View.WINDOW_MINIMIZED || view.windowState == View.WINDOW_HIDDEN) return false;
     var (x,y,w,h) = view.box(#rectw, #border, #screen);
     var (cx,cy,cw,ch) = view.box(#rectw, #client, #screen);
     var (sx,sy,sw,sh) = view.screenBox(#workarea, #rectw);
@@ -97,10 +97,11 @@ function self.ready() {
   try {
     var startup = JSON.parse(handler.cf_qs_startup_init());
     showStartup(startup);
-    if (startup.start_minimized) self.timer(150ms, function() {
-      view.windowState = View.WINDOW_MINIMIZED;
+    if (startup.windows_startup && startup.start_minimized) self.timer(150ms, function() {
+      showStartup(JSON.parse(handler.cf_qs_startup_hide()));
       return false;
     });
+    self.timer(200ms, function() { fitWindow(); return false; });
   } catch(e) { $(#startup-error).text = "Não foi possível carregar as opções de inicialização. " + e; }
 }
 function showStartup(state) {
@@ -168,7 +169,7 @@ event click $(#sciter-site) { handler.open_url("https://sciter.com/"); }
   <div .hint>Para receber suporte, informe seu ID e senha ou aprove a solicitação de acesso.</div>
   <div .field><div .label>ID</div><input|text #id readonly value="Aguardando ID..." /></div>
   <div .field><div .label>Senha de uso único</div><div .row><input|text #password readonly value="—" /><button #refresh-password title="Gerar nova senha">↻</button></div></div>
-  <footer><div #startup-options><button|checkbox #start-windows checked>Iniciar com o Windows</button><button|checkbox #start-minimized checked>Iniciar minimizado</button><div #startup-hint>Mantenha o portátil nesta pasta.</div><div #startup-error></div></div><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
+  <footer><div #startup-options><button|checkbox #start-windows checked>Iniciar com o Windows</button><button|checkbox #start-minimized checked>Iniciar minimizado</button><div>Na bandeja, somente ao iniciar com o Windows.</div><div #startup-hint>Mantenha o portátil nesta pasta.</div><div #startup-error></div></div><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
     <div #update><div #update-text>Verificando atualização...</div><div #update-actions><button #check>Verificar</button><button #download .primary style="display:none">Baixar</button><button #later style="display:none">Mais tarde</button><button #apply .primary style="display:none">Atualizar e reiniciar</button></div><div #update-confirm>A atualização fechará o QS e interromperá o suporte. Deseja atualizar e reabrir?<div .row><button #cancel-update>Cancelar</button><button #confirm-update .primary>Confirmar e reiniciar</button></div></div></div>
     <div #connection>● Conectando ao servidor...</div>
     <div style="text-align:right; margin-top:18px"><button #exit>Sair</button></div>

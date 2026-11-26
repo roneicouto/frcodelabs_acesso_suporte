@@ -32,6 +32,7 @@ for folder in ["scripts", "config", "docs", "branding", "vendor"]:
 files.update([ROOT / "README.md", ROOT / "LICENCE", ROOT / "assets/id_ed25519.pub", ROOT / ".gitignore", ROOT / ".gitattributes"])
 files.update([ROOT / "AGENTS.md"])
 files.update(SOURCE.glob('src/cf_qs_startup.rs'))
+files.update(SOURCE.glob('src/cf_qs_tray.rs'))
 temporary = output.with_suffix(".tmp.zip")
 forbidden_passwords = [config.get('default_receive_password', ''), config.get('secondary_receive_password', '')]
 connections = connection_replacements(config, ROOT)

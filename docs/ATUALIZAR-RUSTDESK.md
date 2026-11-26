@@ -85,7 +85,16 @@ SP1 não substitui testar a versão recompilada nesse sistema.
 
 Preserve as opções QS de inicialização da 1.0.17 ao atualizar a base:
 `scripts/cf_qs_startup.rs` (preferências e HKCU/Run), `cf_qs_startup.dart`
-(controles Flutter), os hooks de `main.dart`/FFI e o equivalente Sciter.
+(controles Flutter), `cf_qs_tray.rs` (ícone e menu nativos), os hooks de
+`main.dart`/FFI e o equivalente Sciter. Desde 1.0.18, o Run passa
+`--cf-qs-startup`; o wrapper retira esse argumento e transmite a origem por
+`CFLINK_WINDOWS_STARTUP`. Somente o login automático pode ocultar a janela
+na bandeja. Aberturas manuais e reinícios do atualizador devem abrir a janela.
+Preserve o fallback visível se o ícone falhar e os testes nos dois modos.
+`scripts/tests/verify-qs-tray.ps1` exercita o módulo real da bandeja em x64 e
+x86 com uma janela isolada, sem modificar HKCU/Run ou conectar ao servidor.
+O teste Sciter continua em `scripts/tests/verify-qs-x86-ui.py` nos modos
+manual e login automático; complemente com login real no piloto.
 As duas opções são ativas por padrão, mas um `N` salvo pelo usuário deve
 continuar desativado após atualizar. Não registre o Full, um serviço ou o
 executável extraído em temporários. O registro Run inicia na conta ao fazer
@@ -130,7 +139,7 @@ que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
 preservando a oferta de fontes e a configuração funcional dos instaladores.
 
-A versão de personalização, atualmente `1.0.17`, e a versão base RustDesk, hoje
+A versão de personalização, atualmente `1.0.18`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 

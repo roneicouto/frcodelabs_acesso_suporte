@@ -13,6 +13,8 @@ static LAST_ERROR: Mutex<String> = Mutex::new(String::new());
 struct State {
     start_with_windows: bool,
     start_minimized: bool,
+    windows_startup: bool,
+    tray_active: bool,
     error: String,
 }
 
@@ -25,6 +27,8 @@ pub fn status() -> String {
     serde_json::to_string(&State {
         start_with_windows: enabled(&LocalConfig::get_option(START_WINDOWS)),
         start_minimized: enabled(&LocalConfig::get_option(START_MINIMIZED)),
+        windows_startup: is_windows_startup(),
+        tray_active: crate::cf_qs_tray::is_active(),
         error: LAST_ERROR.lock().unwrap().clone(),
     }).unwrap_or_else(|_| "{}".to_owned())
 }
@@ -42,11 +46,25 @@ fn launcher_command(path: &Path) -> io::Result<String> {
     } else {
         text.strip_prefix(r"\\?\").unwrap_or(text).to_owned()
     };
-    let command = format!("\"{}\"", normalized);
+    let command = format!("\"{}\" --cf-qs-startup", normalized);
     if normalized.contains('"') || command.encode_utf16().count() > 260 {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "Mova o portátil para uma pasta com caminho mais curto e abra-o novamente."));
     }
     Ok(command)
+}
+
+pub fn is_windows_startup() -> bool {
+    std::env::var_os("CFLINK_WINDOWS_STARTUP").as_deref() == Some(std::ffi::OsStr::new("1"))
+}
+
+pub fn hide_to_tray() -> bool {
+    match crate::cf_qs_tray::hide() {
+        Ok(()) => true,
+        Err(error) => {
+            *LAST_ERROR.lock().unwrap() = format!("Não foi possível abrir a bandeja do QS: {}", error);
+            false
+        }
+    }
 }
 
 fn update_run_value(root: &RegKey, subkey: &str, name: &str, command: Option<&str>) -> io::Result<()> {
@@ -144,7 +162,7 @@ mod tests {
         let path = folder.join("original launcher.exe");
         std::fs::write(&path, b"test executable path").unwrap();
         let command = launcher_command(&path).unwrap();
-        assert!(command.starts_with('"') && command.ends_with('"'));
+        assert!(command.starts_with('"') && command.ends_with("\" --cf-qs-startup"));
         assert!(command.contains("original launcher.exe"));
         assert!(!command.contains(r"\\?\"));
         assert!(launcher_command(Path::new("relative.exe")).is_err());

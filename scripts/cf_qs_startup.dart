@@ -30,7 +30,19 @@ class CfQsStartup {
           'error': 'Não foi possível carregar as opções de inicialização.'};
       }
     }
-    return state.value['start_minimized'] != false;
+    return state.value['windows_startup'] == true && state.value['start_minimized'] != false;
+  }
+
+  static Future<bool> hideToTray() async {
+    try {
+      await bind.mainSetCommon(key: 'cf-qs-tray-hide', value: '');
+      await _read();
+      return state.value['tray_active'] == true;
+    } catch (_) {
+      state.value = {...state.value, 'ready': true,
+        'error': 'Não foi possível iniciar na bandeja. A janela permanecerá aberta.'};
+      return false;
+    }
   }
 
   static Future<void> set(String key, bool value) async {
@@ -67,6 +79,7 @@ class CfQsStartupOptions extends StatelessWidget {
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           option('start_with_windows', 'Iniciar com o Windows'),
           option('start_minimized', 'Iniciar minimizado'),
+          const Text('Na bandeja, somente ao iniciar com o Windows.', style: TextStyle(fontSize: 11, color: Colors.grey)),
           if (value['start_with_windows'] != false)
             const Text('Mantenha o portátil nesta pasta.', style: TextStyle(fontSize: 11, color: Colors.grey)),
           if ((value['error'] as String? ?? '').isNotEmpty)

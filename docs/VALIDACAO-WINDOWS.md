@@ -4,6 +4,20 @@ Os testes de política Full/QS e as verificações dos binários passaram.
 Falta validar uma sessão real entre dois computadores usando seu servidor.
 Registre abaixo os resultados e qualquer erro observado.
 
+Para o QS 1.0.18 (x64 e x86), valide também:
+
+- Com ambas as opções marcadas, abrir manualmente deve mostrar a janela.
+- Ao sair e entrar na conta Windows, deve ficar apenas na bandeja de
+  notificações, sem botão na barra de tarefas. O suporte continua disponível.
+- Clique no ícone ou use **Abrir** para ver ID, senha e opções; **Sair** deve
+  encerrar o QS. Executar novamente o portátil deve restaurar a janela.
+- Desmarcar **Iniciar minimizado** deve mostrar a janela no próximo login;
+  desmarcar **Iniciar com o Windows** deve impedir o início automático.
+- Atualizar e reiniciar deve abrir a janela, mesmo com minimizar marcado.
+- Se o UAC repetir, registre se ocorre no QS ou Full, a ação que disparou o
+  pedido e se o processo foi encerrado entre as solicitações. Não desative
+  o UAC. A versão não adiciona autorização permanente ao QS portátil.
+
 | Verificação | Resultado |
 |---|---|
 | Full abre com nome, logo e cores CF Link | Pendente |

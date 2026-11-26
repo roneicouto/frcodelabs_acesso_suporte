@@ -22,7 +22,7 @@ def main():
     if (SOURCE / '.git').exists():
         paths = subprocess.check_output(['git', 'ls-files', '--recurse-submodules', '-z'], cwd=SOURCE).decode().split('\0')
         files = {SOURCE / p for p in paths if p}
-        for pattern in ['src/cf_link*.rs', 'src/cf_qs_startup.rs', 'src/version.rs', 'libs/portable/src/cf_installer.rs', 'libs/scrap/generated/*']:
+        for pattern in ['src/cf_link*.rs', 'src/cf_qs_startup.rs', 'src/cf_qs_tray.rs', 'src/version.rs', 'libs/portable/src/cf_installer.rs', 'libs/scrap/generated/*']:
             files.update(SOURCE.glob(pattern))
     else:
         files = {p for p in SOURCE.rglob('*') if p.is_file() and not any(part in {'.git', 'target', 'build', '.dart_tool', '.symlinks'} for part in p.relative_to(SOURCE).parts)}
@@ -71,6 +71,7 @@ def main():
     fn cf_qs_download(&self) { crate::cf_qs_x86::download(); }
     fn cf_qs_apply(&self) -> bool { crate::cf_qs_x86::apply() }
     fn cf_qs_startup_init(&self) -> String { crate::cf_qs_startup::initialize(); crate::cf_qs_startup::status() }
+    fn cf_qs_startup_hide(&self) -> String { crate::cf_qs_startup::hide_to_tray(); crate::cf_qs_startup::status() }
     fn cf_qs_startup_set(&self, values: String) -> String { crate::cf_qs_startup::configure(&values); crate::cf_qs_startup::status() }
 ''', 1).replace('        fn t(String);', '''        fn t(String);
         fn cf_qs_status();
@@ -78,6 +79,7 @@ def main():
         fn cf_qs_download();
         fn cf_qs_apply();
         fn cf_qs_startup_init();
+        fn cf_qs_startup_hide();
         fn cf_qs_startup_set(String);''', 1)
     old_icon = '    fn get_icon(&mut self) -> String {\n        get_icon()\n    }'
     if text.count(old_icon) != 1:

@@ -31,7 +31,9 @@ o conteúdo para impedir que esses valores reapareçam em outro arquivo exportad
 No QS Windows x64/x86, desde 1.0.17, **Iniciar com o Windows** e **Iniciar
 minimizado** vêm marcados por padrão. As escolhas ficam salvas. O início
 automático ocorre ao entrar na conta atual e usa o portátil original, que deve
-permanecer na pasta; a janela fica na barra de tarefas e fechar encerra o QS.
+permanecer na pasta. Desde 1.0.18, iniciar minimizado só se aplica ao login
+automático do Windows: o QS fica na bandeja de notificações, com Abrir e Sair.
+Executar manualmente mostra a janela normalmente. Fechar encerra o QS.
 O Full não recebe essas opções.
 
 Desde a release 1.0.14, o QS x86 acompanha sempre o Full x64 e o QS x64 na

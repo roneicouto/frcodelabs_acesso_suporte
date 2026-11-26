@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.17 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.18 e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -628,8 +628,13 @@ Preserve também `scripts/cf_qs_startup.dart`, os hooks em `main.dart`/FFI e
 os controles de `scripts/windows-x86/index.html`. Esses caminhos devem usar o
 mesmo módulo e as mesmas preferências. Não renomeie as chaves internas de
 preferência apenas para trocar a marca. Ao pedir os pacotes, informe ao
-responsável que o QS abrirá minimizado na primeira execução, sem serviço e
-sem disponibilidade anterior ao login. Não afirme que macOS/Android possuem
+responsável que o QS abre visível quando executado manualmente. Desde
+1.0.18, minimizar se aplica apenas à inicialização junto ao Windows e oculta
+a janela na bandeja, com Abrir e Sair. Preserve `cf_qs_tray.rs`, o marcador
+`--cf-qs-startup` no Run e sua conversão em `CFLINK_WINDOWS_STARTUP` pelo
+wrapper; não repasse o marcador como argumento do processo GUI. Reinícios
+do atualizador devem abrir a janela. Se a bandeja falhar, mantenha a janela
+visível. O QS continua sem serviço e sem disponibilidade anterior ao login. Não afirme que macOS/Android possuem
 essas opções Windows.
 
 Preencha os dados entre colchetes e entregue o texto abaixo com a cópia do projeto:

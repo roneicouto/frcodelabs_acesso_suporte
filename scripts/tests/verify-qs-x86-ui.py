@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MOCK = '''
 var applyCalls=0;
 var testPhase="ready";
-var startup={start_with_windows:true,start_minimized:true,error:""};
+var startup={start_with_windows:true,start_minimized:true,windows_startup:__WINDOWS_STARTUP__,tray_active:false,error:""};
+var trayCalls=0;
 function scaleIt(n){return n;}
 function centerize(w,h){view.move(100,100,w,h);}
 var handler={get_id:function(){return "123456789";},temporary_password:function(){return "test1234";},
@@ -24,14 +25,16 @@ closing:function(x,y,w,h){stdout.println("CLOSED applyCalls="+applyCalls);},
 cf_qs_status:function(){return JSON.stringify({phase:testPhase,detail:"Download verificado. Pronto para atualizar.",busy:false});},
 cf_qs_apply:function(){++applyCalls;stdout.println("APPLY CALLED");return true;},
 cf_qs_startup_init:function(){return JSON.stringify(startup);},
+cf_qs_startup_hide:function(){++trayCalls;startup.tray_active=true;view.windowState=View.WINDOW_HIDDEN;return JSON.stringify(startup);},
 cf_qs_startup_set:function(json){var values=JSON.parse(json);for(var key in values)startup[key]=values[key];return JSON.stringify(startup);}};
 '''
 TEST = '''
 var step=0;
+self.timer(50ms,function(){view.windowState=View.WINDOW_SHOWN;return false;});
 self.timer(1200ms,function(){
  ++step;
- if(step==1){stdout.println("MINIMIZED="+(view.windowState==View.WINDOW_MINIMIZED));return true;}
- if(step==2){stdout.println("STILL_MINIMIZED="+(view.windowState==View.WINDOW_MINIMIZED));view.windowState=View.WINDOW_SHOWN;return true;}
+ if(step==1){stdout.println("HIDDEN="+(view.windowState==View.WINDOW_HIDDEN));return true;}
+ if(step==2){stdout.println("STILL_HIDDEN="+(view.windowState==View.WINDOW_HIDDEN)+" TRAY_CALLS="+trayCalls);view.windowState=View.WINDOW_SHOWN;return true;}
  var (x,y,w,h)=view.box(#rectw,#border,#screen);
  var (a,b,cw,ch)=view.box(#rectw,#client,#screen);
  stdout.println("GEOMETRY step="+step+" outer="+w+"x"+h+" client="+cw+"x"+ch+" main="+$(#main).box(#height,#border));
@@ -49,13 +52,10 @@ self.timer(1200ms,function(){
 '''
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--host', type=Path, required=True)
-    parser.add_argument('--dll', type=Path, required=True)
-    args = parser.parse_args()
+def verify(args, windows_startup):
     html = (ROOT/'scripts/windows-x86/index.html').read_text(encoding='utf-8')
-    html = html.replace('include "common.tis";', MOCK).replace('</script>', TEST+'\n</script>')
+    mock = MOCK.replace('__WINDOWS_STARTUP__', 'true' if windows_startup else 'false')
+    html = html.replace('include "common.tis";', mock).replace('</script>', TEST+'\n</script>')
     for name, value in [('LOGO', ''), ('PRODUCT', 'Offline fixture'), ('COMPANY', 'Test'),
                         ('VERSION', 'test'), ('NOTICE', 'Test notice'), ('LICENSE', 'Test license')]:
         html = html.replace('__'+name+'__', value)
@@ -68,7 +68,8 @@ def main():
                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=15)
     output = result.stdout+'\n'+result.stderr
     assert result.returncode == 0 and 'ERROR:TIS' not in output, output
-    assert 'MINIMIZED=true' in output and 'STILL_MINIMIZED=true' in output, output
+    hidden = 'true' if windows_startup else 'false'
+    assert f'HIDDEN={hidden}' in output and f'STILL_HIDDEN={hidden} TRAY_CALLS={int(windows_startup)}' in output, output
     assert 'DEFAULTS=true,true' in output and 'SAVED=false,false' in output, output
     assert 'CONFIRM=true' in output and 'CANCEL=false applyCalls=0' in output, output
     assert output.count('APPLY CALLED') == 1 and 'CLOSED applyCalls=1' in output, output
@@ -77,7 +78,16 @@ def main():
     for _, _, _, _, client_height, main_height in rows:
         assert int(main_height)+36 <= int(client_height), output
     assert rows[2][2] == rows[3][2], 'Window grows on each refresh: '+output
-    print('PASS: QS defaults checked, starts/stays minimized, saves opt-out, fits content and retains update confirmation.')
+    print('PASS: '+('Windows login hides only to tray' if windows_startup else 'Manual launch stays visible despite minimized preference')+'; preferences, sizing and updater retained.')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--host', type=Path, required=True)
+    parser.add_argument('--dll', type=Path, required=True)
+    args = parser.parse_args()
+    for windows_startup in (False, True):
+        verify(args, windows_startup)
 
 
 if __name__ == '__main__':
