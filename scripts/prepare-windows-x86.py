@@ -71,6 +71,7 @@ def main():
     fn cf_qs_download(&self) { crate::cf_qs_x86::download(); }
     fn cf_qs_apply(&self) -> bool { crate::cf_qs_x86::apply() }
     fn cf_qs_startup_init(&self) -> String { crate::cf_qs_startup::initialize(); crate::cf_qs_startup::status() }
+    fn cf_qs_startup_status(&self) -> String { crate::cf_qs_startup::status() }
     fn cf_qs_startup_hide(&self) -> String { crate::cf_qs_startup::hide_to_tray(); crate::cf_qs_startup::status() }
     fn cf_qs_startup_set(&self, values: String) -> String { crate::cf_qs_startup::configure(&values); crate::cf_qs_startup::status() }
 ''', 1).replace('        fn t(String);', '''        fn t(String);
@@ -79,6 +80,7 @@ def main():
         fn cf_qs_download();
         fn cf_qs_apply();
         fn cf_qs_startup_init();
+        fn cf_qs_startup_status();
         fn cf_qs_startup_hide();
         fn cf_qs_startup_set(String);''', 1)
     old_icon = '    fn get_icon(&mut self) -> String {\n        get_icon()\n    }'

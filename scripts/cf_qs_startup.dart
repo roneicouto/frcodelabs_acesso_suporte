@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -30,7 +31,8 @@ class CfQsStartup {
           'error': 'Não foi possível carregar as opções de inicialização.'};
       }
     }
-    return state.value['windows_startup'] == true && state.value['start_minimized'] != false;
+    return state.value['installed'] != true &&
+        state.value['windows_startup'] == true && state.value['start_minimized'] != false;
   }
 
   static Future<bool> hideToTray() async {
@@ -57,10 +59,43 @@ class CfQsStartup {
         'error': 'Não foi possível salvar a opção de inicialização.'};
     } finally { _busy = false; }
   }
+
+  static Future<void> install(BuildContext context) async {
+    final repairing = state.value['installed'] == true;
+    final accepted = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
+      title: Text(repairing ? 'Reparar serviço do QS?' : 'Instalar QS neste computador?'),
+      content: Text(repairing
+        ? 'O serviço será registrado e iniciado novamente. O Windows solicitará autorização de administrador e o atendimento poderá ser interrompido.'
+        : 'O QS será instalado com serviço do Windows, atalho na área de trabalho e ícone na bandeja. Poderá receber suporte mesmo com a janela fechada, mantendo a senha ou aprovação. O Windows solicitará autorização de administrador. O aplicativo será reaberto e o atendimento atual poderá ser interrompido.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(repairing ? 'Reparar' : 'Instalar')),
+      ],
+    ));
+    if (accepted == true) await set('install', true);
+  }
 }
 
-class CfQsStartupOptions extends StatelessWidget {
+class CfQsStartupOptions extends StatefulWidget {
   const CfQsStartupOptions({super.key});
+  @override
+  State<CfQsStartupOptions> createState() => _CfQsStartupOptionsState();
+}
+
+class _CfQsStartupOptionsState extends State<CfQsStartupOptions> {
+  Timer? _timer;
+  bool _reading = false;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) async {
+      if (!CfQsStartup.supported || _reading || CfQsStartup.state.value['ready'] != true) return;
+      _reading = true;
+      try { await CfQsStartup._read(); } catch (_) {} finally { _reading = false; }
+    });
+  }
+  @override
+  void dispose() { _timer?.cancel(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -77,11 +112,24 @@ class CfQsStartupOptions extends StatelessWidget {
           visualDensity: VisualDensity.compact,
         );
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (value['installed'] != true) ...[
           option('start_with_windows', 'Iniciar com o Windows'),
           option('start_minimized', 'Iniciar minimizado'),
           const Text('Na bandeja, somente ao iniciar com o Windows.', style: TextStyle(fontSize: 11, color: Colors.grey)),
           if (value['start_with_windows'] != false)
             const Text('Mantenha o portátil nesta pasta.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+          ],
+          if (value['installed'] == true) ...[
+            Text(value['service_running'] == true ? 'QS instalado · Serviço ativo' : 'QS instalado · Serviço parado', style: const TextStyle(fontSize: 12)),
+            const Text('Fechar a janela recolhe para a bandeja. O serviço continua ativo.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+          ],
+          if (value['installed'] != true || value['service_running'] != true)
+            OutlinedButton(onPressed: value['ready'] == true && value['installing'] != true
+              ? () => CfQsStartup.install(context) : null,
+              child: Text(value['installing'] == true ? 'Aguarde a autorização do Windows…'
+                : value['installed'] == true ? 'Iniciar / reparar serviço' : 'Instalar QS neste computador')),
+          if ((value['install_error'] as String? ?? '').isNotEmpty)
+            Text(value['install_error'] as String, style: const TextStyle(fontSize: 11, color: Colors.orangeAccent)),
           if ((value['error'] as String? ?? '').isNotEmpty)
             Text(value['error'] as String, style: const TextStyle(fontSize: 11, color: Colors.orangeAccent)),
         ]);

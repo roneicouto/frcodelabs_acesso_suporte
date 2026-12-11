@@ -142,8 +142,17 @@ def main():
             hook = "\n    #[cfg(any(feature = \"cf-full\", feature = \"cf-qs\"))]\n    {\n        crate::cf_link::init();\n        return;\n    }"
         replace_once(SOURCE / "src/common.rs", signature, signature + hook)
     replace_once(SOURCE / "src/platform/windows.rs", "pub fn get_license_from_exe_name() -> ResultType<CustomServer> {", "pub fn get_license_from_exe_name() -> ResultType<CustomServer> {\n    #[cfg(any(feature = \"cf-full\", feature = \"cf-qs\"))]\n    bail!(\"FR CODE LABS server configuration is embedded\");")
-    replace_once(SOURCE / "src/platform/windows.rs", "pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {", "pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {\n    #[cfg(feature = \"cf-qs\")]\n    bail!(\"FR CODE LABS QS is portable and cannot be installed\");")
-    replace_once(SOURCE / "src/platform/windows.rs", "pub fn install_service() -> bool {", "pub fn install_service() -> bool {\n    #[cfg(feature = \"cf-qs\")]\n    return false;")
+    windows = SOURCE / 'src/platform/windows.rs'
+    text = windows.read_text(encoding='utf-8')
+    text = text.replace('    #[cfg(feature = "cf-qs")]\n    bail!("FR CODE LABS QS is portable and cannot be installed");\n', '')
+    text = text.replace('    #[cfg(feature = "cf-qs")]\n    return false;\n', '')
+    write_if_changed(windows, text)
+    # A QS installation belongs only to its own app name. Never adopt/uninstall
+    # a RustDesk Inno installation discovered through the upstream IS1 fallback.
+    for wow in ['false', 'true']:
+        old = f'    let subkey = get_subkey(IS1, {wow});\n    if !get_reg_of(&subkey, "InstallLocation").is_empty() {{'
+        new = old.replace('if !get_reg_of', 'if !cfg!(feature = "cf-qs") && !get_reg_of')
+        replace_once(windows, old, new)
     replace_once(SOURCE / "src/platform/macos.rs", "pub fn is_installed_daemon(prompt: bool) -> bool {", "pub fn is_installed_daemon(prompt: bool) -> bool {\n    #[cfg(feature = \"cf-qs\")]\n    return false;")
     replace_once(SOURCE / "src/platform/macos.rs", "pub fn write_plists() -> ResultType<()> {", "pub fn write_plists() -> ResultType<()> {\n    #[cfg(feature = \"cf-qs\")]\n    bail!(\"FR CODE LABS QS does not install background services\");")
     replace_once(SOURCE / "src/platform/linux.rs", "pub fn is_installed() -> bool {", "pub fn is_installed() -> bool {\n    #[cfg(feature = \"cf-qs\")]\n    return false;")
@@ -152,13 +161,17 @@ def main():
     replace_once(SOURCE / "src/service.rs", '#[cfg(target_os = "macos")]\nfn main() {', '#[cfg(target_os = "macos")]\nfn main() {\n    #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n    crate::common::load_custom_client();')
     replace_once(SOURCE / "src/client.rs", '        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {', '        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n        crate::cf_link::validate_peer(peer, interface.get_lch().read().unwrap().other_server.is_some())?;\n        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {')
     replace_once(SOURCE / "src/flutter_ffi.rs", '        log::debug!("startServer from jvm");', '        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n        crate::cf_link::init();\n        log::debug!("startServer from jvm");')
-    replace_once(SOURCE / "flutter/lib/desktop/widgets/tabbar_widget.dart", '  void onWindowClose() async {', '''  void onWindowClose() async {
+    old_close = '''  void onWindowClose() async {
     if (isMainWindow && bind.mainGetBuildinOption(key: 'cf-profile') == 'qs') {
       bind.mainOnMainWindowClose();
       await windowManager.setPreventClose(false);
       await windowManager.destroy();
       return;
-    }''')
+    }'''
+    new_close = old_close.replace("bind.mainGetBuildinOption(key: 'cf-profile') == 'qs')", "bind.mainGetBuildinOption(key: 'cf-profile') == 'qs' &&\n        (!isWindows || (await bind.mainGetCommon(key: 'cf-installed-exe')).isEmpty))")
+    tabbar = SOURCE / 'flutter/lib/desktop/widgets/tabbar_widget.dart'
+    write_if_changed(tabbar, tabbar.read_text(encoding='utf-8').replace(old_close, new_close))
+    replace_once(tabbar, '  void onWindowClose() async {', new_close)
     colors = {
         'Color(0xFF0071FF)': 'Color(0xFF306BEB)',
         'Color(0x770071FF)': 'Color(0x77306BEB)',

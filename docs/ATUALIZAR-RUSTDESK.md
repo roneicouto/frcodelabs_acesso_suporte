@@ -34,17 +34,19 @@ Por isso, `allow-auto-update` fica desabilitado no cliente personalizado.
 
 | Arquivo | Revisar ao atualizar a base |
 |---|---|
-| `config/client.json` | `upstream_tag` e versão própria `version`; conservar servidor e chave |
+| `config/client.json` | `upstream_tag` e versão própria `version`; conservar servidor, chave, senha de recebimento da marca e repositório público próprio de releases |
 | `config/source-lock.json` | Tag, commit, submódulo, Rust/Flutter/bridge/vcpkg, mínimo macOS e hash do engine Windows quando aplicável |
-| `config/android-vcpkg/vcpkg.json`, `config/macos-vcpkg/vcpkg.json`, `config/linux-vcpkg/vcpkg.json` | Baseline e dependências de acordo com a nova base |
+| `config/android-vcpkg/vcpkg.json`, `config/macos-vcpkg/vcpkg.json` | Baseline e dependências de acordo com a nova base |
 | `config/flutter-pubspec.lock` | Lockfile Dart resolvido com a versão compatível de Flutter da nova base |
 | `scripts/setup-windows.ps1`, `scripts/env.ps1` | Tag, versões de ferramentas, dependências e preparação do SDK privado |
 | `scripts/setup-android.ps1`, `scripts/build-android.ps1` | NDK/SDK, ferramentas de assinatura, arquitetura e `--build-number` |
 | `scripts/setup-macos.sh`, `scripts/env-macos.sh`, `scripts/build-macos.sh` | Compatibilidade Xcode, CocoaPods, LLVM e versões do lock |
-| `scripts/setup-linux.sh`, `scripts/env-linux.sh`, `scripts/build-linux.sh`, `scripts/verify-linux.py` | Dependências Debian/Ubuntu/Mint, empacotamento `.deb` e serviço `systemd` |
-| `scripts/prepare-tools.py`, `scripts/prepare-macos-tools.py`, `scripts/prepare-linux-tools.py` | Patches Flutter: remover somente os que a nova base tornou desnecessários, adaptar os demais |
-| `scripts/prepare.py`, `scripts/prepare-android.py`, `scripts/prepare-macos.py`, `scripts/prepare-linux.py` | Trechos originais procurados pelo overlay, hooks e identidade |
+| `scripts/prepare-tools.py`, `scripts/prepare-macos-tools.py` | Patches Flutter: remover somente os que a nova base tornou desnecessários, adaptar os demais |
+| `scripts/prepare.py`, `scripts/prepare-android.py`, `scripts/prepare-macos.py` | Trechos originais procurados pelo overlay, hooks e identidade |
 | `scripts/cf_link.rs` | APIs de configuração e precedência das opções na nova base |
+| `scripts/cf_update*.dart`, `scripts/cf_update_windows.ps1` | Consulta própria, seleção de sistema/perfil/arquitetura, integridade, confirmação, caminho da instalação e aplicação/reabertura |
+| `scripts/cf_service*.dart`, `scripts/cf_service_windows.ps1` | Serviço do Full instalado no Windows, reparo nativo e proteção contra ciclos; QS/portátil excluídos |
+| Futuro módulo/helper de atualização macOS | Após implementado, revisar integração, identidade/assinatura, destino do bundle, backup e recuperação; especificação em `docs/MACBOOK.md` |
 | `scripts/prepare-sodium.py`, `vendor/libsodium-sys` | Se a nova base ainda precisa do patch e usa a mesma versão da dependência |
 | `scripts/verify-windows.py` | Versão base esperada, hoje `1.5.0` |
 | `scripts/build-windows-x86.ps1`, `scripts/prepare-windows-x86.py`, `config/windows-x86*` | QS Sciter i686 separado: revisão/ABI do Sciter, runtime com hash, codecs/criptografia x86, Rust e alvo Windows 7 SP1 |
@@ -58,13 +60,29 @@ compartilhado arbitrariamente: fixe o commit previsto pela nova base.
 
 ## Regras a verificar em cada atualização
 
-- Servidor ID, relay e chave pública
+- Servidor `179.198.111.247:21116`, relay `179.198.111.247:21117` e chave pública
   continuam incorporados, sem edição pela interface ou substituição pelo nome do EXE.
 - Full realiza e recebe usando IDs do servidor da empresa.
-- QS impede conexão de saída e inversão de lados, não instala serviço e encerra
+- QS impede conexão de saída e inversão de lados. No modo portátil, encerra
   a disponibilidade ao fechar o aplicativo.
-- QS permite senha temporária de oito caracteres ou aprovação local, sem senha
-  permanente compartilhada.
+- Full e QS aceitam a senha padrão de recebimento definida pela marca e a senha
+  temporária de oito caracteres, sem exibir a padrão na tela principal; a
+  aprovação local continua disponível. Não reintroduza a regra antiga que
+  proibia senha padrão no QS.
+- Full não injeta a senha padrão nas conexões de saída. Lembrar senha é opcional
+  por computador, conforme escolha do usuário; recentes e favoritos persistem,
+  inclusive quando a pasta Documentos está indisponível.
+- Escala inicial adaptada, escolhas manuais posteriores e versão na tela são preservadas.
+- Consulta inicial/manual de atualizações usa o repositório da marca; o usuário
+  decide se deseja baixar/aplicar. A atualização não troca dados ou identidade.
+- O serviço Full instalado no Windows é verificado/iniciado/reparado quando
+  necessário, com proteção contra ciclos. Não transformar isso em instalação
+  automática de serviço no QS ou Full portátil. O QS Windows 1.0.19 instala
+  serviço somente por ação explícita, conforme [QS instalado](QS-INSTALADO-WINDOWS.md).
+  Preserve o caminho instalado no atualizador x64 e o fluxo nativo x86
+  `--update`; nunca substitua só o EXE instalado pelo wrapper. Não restaure
+  os antigos bloqueios QS Windows em `install_me`/`install_service` ou
+  `disable-installation`. Não presuma implementação equivalente no Mac.
 - Preferências Full/QS ficam separadas; dark permanece fixo em todas as janelas.
 - Nome, ícones, notificações e “Sobre / Licenças” mantêm a identidade CF Link.
 - A licença e os avisos continuam acessíveis, inclusive no QS; o ZIP distribuído
@@ -139,14 +157,24 @@ que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
 preservando a oferta de fontes e a configuração funcional dos instaladores.
 
-A versão de personalização, atualmente `1.0.18`, e a versão base RustDesk, hoje
+A versão de personalização, atualmente `1.0.19`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 
 No Windows, desde a 1.0.5 o cliente pode baixar, verificar e aplicar a atualização
 após confirmação. Para versões anteriores, distribua o novo instalador Full e
 o novo portátil QS manualmente. Não reative o atualizador original para tentar
-atualizar a marca. macOS e Android continuam com o download externo.
+atualizar a marca. Os clientes 1.0.5/1.0.6 precisam da correção de lançamento
+descrita ao final deste guia; não são uma origem confiável para testar o fluxo.
+Nos fontes atuais, macOS e Android continuam com o download externo.
+
+**Atualização interna macOS é possível, mas ainda não está implementada.**
+O trabalho necessário, arquivos de integração e a matriz de testes estão em
+[MACBOOK.md](MACBOOK.md#implementar-a-atualização-interna-macos). Recompilar os
+fontes atuais não cria esse recurso. Depois de implementá-lo, registre a primeira
+versão capaz de baixar, confirmar, substituir o bundle e reabrir internamente;
+as versões antigas com download externo exigirão essa primeira instalação manual.
+Os DMGs publicados até esta revisão permanecem em 1.0.2.
 
 Para preservar configurações e continuidade de atualização, mantenha os nomes
 internos `CFLink`/`CFLinkQS`, os IDs Android e a identidade privada de assinatura
@@ -165,6 +193,19 @@ decidir se deseja atualizar. Até a 1.0.4 a instalação é manual. Atualize
 `config/client.json` e os labels dos assets a cada publicação para que a
 comparação use a versão própria do aplicativo e do pacote realmente disponível.
 
+Desde 1.0.10, iniciar a interface principal faz uma consulta, além da opção
+manual. O timer periódico de seis horas respeita intervalo de 24 horas entre
+consultas automáticas periódicas; a consulta inicial e a manual não ficam presas
+a esse intervalo. Não confunda essa rotina com instalação silenciosa.
+
+Para personalizar para outra empresa, o agente/editor deve pedir ao responsável
+**senha padrão própria e URL de repositório público GitHub próprio** e explicar
+para que servem. Não reutilizar a senha da CF ou `cdlawliet/cflink-releases` /
+`cdlawliet/CFLink` como canal/destino da outra marca. Siga
+[PERSONALIZAR-OUTRA-EMPRESA.md](PERSONALIZAR-OUTRA-EMPRESA.md), inclusive os
+ajustes dos nomes de assets/executáveis. Não registrar novas funcionalidades
+como presentes em pacotes antigos que não foram recompilados.
+
 ## Aplicação interna no Windows (1.0.5)
 
 O pacote deve ter `size` e `digest` (`sha256:...`) válidos na API do GitHub.
@@ -172,7 +213,7 @@ Além de preservar os nomes dos assets e labels, não publique um novo tag usand
 um binário Windows antigo com label novo. O cliente verifica os bytes recebidos
 antes de oferecer **Atualizar e reiniciar**. Não há senha enviada na conexão.
 
-O helper usa o comando nativo de atualização para Full instalado e substitui o
+O helper usa o comando nativo de atualização para Full/QS instalado e substitui o
 lançador original para QS/Full portátil. Mantenha o hook do caminho original no
 packer e a identificação da instalação via `main_get_common`. Inclua
 `cf_update_windows.ps1` nos assets Flutter e no ZIP das fontes. O Full portátil

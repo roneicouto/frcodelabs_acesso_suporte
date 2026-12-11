@@ -35,9 +35,6 @@ fn secondary_receive_password() -> &'static str {
 
 #[cfg(windows)]
 pub fn installed_update_exe() -> String {
-    if cfg!(feature = "cf-qs") {
-        return String::new();
-    }
     let (_, _, _, installed) = crate::platform::get_install_info();
     match (std::env::current_exe().and_then(std::fs::canonicalize), std::fs::canonicalize(&installed)) {
         (Ok(current), Ok(target)) if current == target => installed,
@@ -104,7 +101,7 @@ pub fn init() {
             config::HARD_SETTINGS.write().unwrap().extend(
                 [
                     ("conn-type", "incoming"),
-                    ("disable-installation", "Y"),
+                    ("disable-installation", if cfg!(windows) { "N" } else { "Y" }),
                     ("disable-settings", "Y"),
                 ]
                 .into_iter()
@@ -115,7 +112,7 @@ pub fn init() {
                     ("approve-mode", "both"),
                     ("verification-method", "use-both-passwords"),
                     ("temporary-password-length", "8"),
-                    ("allow-only-conn-window-open", "Y"),
+                    ("allow-only-conn-window-open", qs_window_required()),
                 ]
                 .into_iter()
                 .map(|(k, v)| (k.to_owned(), v.to_owned())),
@@ -131,6 +128,12 @@ pub fn init() {
             );
         }
     });
+}
+
+fn qs_window_required() -> &'static str {
+    #[cfg(windows)]
+    if crate::platform::is_cur_exe_the_installed() { return "N"; }
+    "Y"
 }
 
 pub fn validate_peer(peer: &str, has_other_server: bool) -> ResultType<()> {
@@ -198,7 +201,7 @@ mod tests {
         assert_eq!(options.get("relay-server").map(String::as_str), Some(relay_server()));
         assert_eq!(options.get("key").map(String::as_str), Some(public_key()));
         assert_eq!(config::is_incoming_only(), cfg!(feature = "cf-qs"));
-        assert_eq!(config::is_disable_installation(), cfg!(feature = "cf-qs"));
+        assert_eq!(config::is_disable_installation(), cfg!(all(feature = "cf-qs", not(windows))));
         config::LocalConfig::set_option("theme".to_owned(), "light".to_owned());
         assert_eq!(config::LocalConfig::get_option("theme"), "dark");
         if cfg!(feature = "cf-qs") {
@@ -208,7 +211,7 @@ mod tests {
             assert!(hbb_common::password_security::temporary_enabled());
             assert!(hbb_common::password_security::permanent_enabled());
             assert_eq!(hbb_common::password_security::temporary_password().len(), 8);
-            assert_eq!(config::Config::get_option("allow-only-conn-window-open"), "Y");
+            assert_eq!(config::Config::get_option("allow-only-conn-window-open"), qs_window_required());
         }
         assert!(hbb_common::password_security::temporary_enabled());
         assert!(hbb_common::password_security::permanent_enabled());

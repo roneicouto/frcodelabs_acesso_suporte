@@ -27,7 +27,7 @@ def inspect_profile(profile):
     expected = cfg["qs_app_name"] if profile == "qs" else cfg["full_app_name"]
     assert name.value == expected, f"Expected {expected}, got {name.value}"
     disabled = library.rustdesk_is_disable_installation()
-    assert disabled == int(profile == "qs"), disabled
+    assert disabled == 0, disabled  # Both Windows profiles support installation.
     result = subprocess.run([str(folder / f"{expected}.exe"), "--version"], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "1.5.0", result.stdout

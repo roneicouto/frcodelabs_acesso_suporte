@@ -32,8 +32,8 @@ try {
         [IO.Path]::GetExtension($updatePlan.target) -ne '.exe') { throw 'Invalid update target' }
     $expectedRuntime = if ($updatePlan.profile -eq 'qs') { 'FRCodeLabsQS.exe' } else { 'FRCodeLabs.exe' }
     if ([IO.Path]::GetFileName($updatePlan.runtime) -ne $expectedRuntime) { throw 'Invalid client process' }
-    if ($updatePlan.mode -eq 'installed' -and ($updatePlan.profile -ne 'full' -or
-        -not (Same-Path $updatePlan.target $updatePlan.runtime))) { throw 'Invalid installed client' }
+    if ($updatePlan.mode -eq 'installed' -and
+        -not (Same-Path $updatePlan.target $updatePlan.runtime)) { throw 'Invalid installed client' }
     if ($updatePlan.mode -eq 'portable' -and (Same-Path $updatePlan.target $updatePlan.runtime)) {
         throw 'The portable launcher must be outside the extracted application'
     }
@@ -79,7 +79,7 @@ try {
     } else {
         # Use the upstream installer to preserve the service, install location,
         # permissions and settings. Windows presents its normal UAC prompt.
-        $installer = Start-Process -FilePath $updatePlan.package -ArgumentList '--update' -Verb RunAs -PassThru
+        $installer = Start-Process -FilePath $updatePlan.package -ArgumentList '--update' -Verb RunAs -WindowStyle Hidden -PassThru
         $metadata = Join-Path (Split-Path -Parent $updatePlan.target) 'data\flutter_assets\assets\cf_legal.json'
         $deadline = (Get-Date).AddSeconds(180)
         while ($true) {
@@ -88,7 +88,7 @@ try {
             } else { '' }
             # The packer exits after spawning the native updater. Wait for that
             # direct child, not its restored tray process, which stays running.
-            $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($installer.Id) AND Name = 'FRCodeLabs.exe'")
+            $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($installer.Id) AND Name = '$expectedRuntime'")
             if ($version -eq $updatePlan.version -and $installer.HasExited -and $children.Count -eq 0) { break }
             if ((Get-Date) -gt $deadline) { throw 'The installer did not finish updating. Run the downloaded package again.' }
             Start-Sleep -Seconds 1

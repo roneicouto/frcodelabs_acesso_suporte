@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MOCK = '''
 var applyCalls=0;
 var testPhase="ready";
-var startup={start_with_windows:true,start_minimized:true,windows_startup:__WINDOWS_STARTUP__,tray_active:false,error:""};
+var startup={start_with_windows:true,start_minimized:true,windows_startup:__WINDOWS_STARTUP__,tray_active:false,installed:false,service_running:false,installing:false,error:""};
 var trayCalls=0;
+var installCalls=0;
 function scaleIt(n){return n;}
 function centerize(w,h){view.move(100,100,w,h);}
 var handler={get_id:function(){return "123456789";},temporary_password:function(){return "test1234";},
@@ -25,8 +26,9 @@ closing:function(x,y,w,h){stdout.println("CLOSED applyCalls="+applyCalls);},
 cf_qs_status:function(){return JSON.stringify({phase:testPhase,detail:"Download verificado. Pronto para atualizar.",busy:false});},
 cf_qs_apply:function(){++applyCalls;stdout.println("APPLY CALLED");return true;},
 cf_qs_startup_init:function(){return JSON.stringify(startup);},
+cf_qs_startup_status:function(){return JSON.stringify(startup);},
 cf_qs_startup_hide:function(){++trayCalls;startup.tray_active=true;view.windowState=View.WINDOW_HIDDEN;return JSON.stringify(startup);},
-cf_qs_startup_set:function(json){var values=JSON.parse(json);for(var key in values)startup[key]=values[key];return JSON.stringify(startup);}};
+cf_qs_startup_set:function(json){var values=JSON.parse(json);if(values.install){++installCalls;startup.install_error="Fixture: autorização cancelada";}else{for(var key in values)startup[key]=values[key];}return JSON.stringify(startup);}};
 '''
 TEST = '''
 var step=0;
@@ -52,10 +54,34 @@ self.timer(1200ms,function(){
 '''
 
 
-def verify(args, windows_startup):
+INSTALLED_TEST = '''
+var step=0;
+self.timer(50ms,function(){view.windowState=View.WINDOW_SHOWN;return false;});
+self.timer(800ms,function(){
+ ++step;
+ if(step==1){
+   stdout.println("INSTALLED_VISIBLE="+(view.windowState==View.WINDOW_SHOWN));
+   stdout.println("PORTABLE="+$(#portable-options).style#display+" INSTALL="+$(#install).style#display);
+   stdout.println("SERVICE="+$(#service-state).text);
+   startup.service_running=false;refresh();
+   stdout.println("REPAIR="+$(#install).text);
+   $(#install).sendEvent("click");$(#cancel-install).sendEvent("click");
+   stdout.println("CANCEL_INSTALL="+installCalls);
+   $(#install).sendEvent("click");$(#confirm-install).sendEvent("click");
+   stdout.println("INSTALL_CALLS="+installCalls+" ERROR="+$(#install-error).text);
+   return true;
+ }
+ view.close();return false;
+});
+'''
+
+
+def verify(args, windows_startup, installed=False):
     html = (ROOT/'scripts/windows-x86/index.html').read_text(encoding='utf-8')
     mock = MOCK.replace('__WINDOWS_STARTUP__', 'true' if windows_startup else 'false')
-    html = html.replace('include "common.tis";', mock).replace('</script>', TEST+'\n</script>')
+    if installed:
+        mock = mock.replace('installed:false,service_running:false', 'installed:true,service_running:true')
+    html = html.replace('include "common.tis";', mock).replace('</script>', (INSTALLED_TEST if installed else TEST)+'\n</script>')
     for name, value in [('LOGO', ''), ('PRODUCT', 'Offline fixture'), ('COMPANY', 'Test'),
                         ('VERSION', 'test'), ('NOTICE', 'Test notice'), ('LICENSE', 'Test license')]:
         html = html.replace('__'+name+'__', value)
@@ -68,6 +94,15 @@ def verify(args, windows_startup):
                                 capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=15)
     output = result.stdout+'\n'+result.stderr
     assert result.returncode == 0 and 'ERROR:TIS' not in output, output
+    if installed:
+        assert 'INSTALLED_VISIBLE=true' in output, output
+        assert 'PORTABLE=none INSTALL=none' in output, output
+        assert 'SERVICE=QS instalado · Serviço ativo' in output, output
+        assert 'REPAIR=Iniciar / reparar serviço' in output, output
+        assert 'CANCEL_INSTALL=0' in output and 'INSTALL_CALLS=1 ERROR=Fixture:' in output, output
+        assert 'CLOSED applyCalls=0' in output, output
+        print('PASS: Installed QS shows service status, hides portable preferences, requires explicit repair confirmation and reports cancellation.')
+        return
     hidden = 'true' if windows_startup else 'false'
     assert f'HIDDEN={hidden}' in output and f'STILL_HIDDEN={hidden} TRAY_CALLS={int(windows_startup)}' in output, output
     assert 'DEFAULTS=true,true' in output and 'SAVED=false,false' in output, output
@@ -88,6 +123,7 @@ def main():
     args = parser.parse_args()
     for windows_startup in (False, True):
         verify(args, windows_startup)
+    verify(args, True, installed=True)
 
 
 if __name__ == '__main__':

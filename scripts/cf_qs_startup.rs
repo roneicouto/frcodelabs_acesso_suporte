@@ -1,13 +1,15 @@
 //! Per-user Windows startup preferences for the portable QS (both architectures).
 use hbb_common::config::LocalConfig;
 use serde::Serialize;
-use std::{io, path::Path, sync::Mutex};
+use std::{io, path::Path, sync::{Mutex, atomic::{AtomicBool, Ordering}}};
 use winreg::{enums::*, RegKey};
 
 const START_WINDOWS: &str = "cf-qs-start-with-windows";
 const START_MINIMIZED: &str = "cf-qs-start-minimized";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 static LAST_ERROR: Mutex<String> = Mutex::new(String::new());
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+static INSTALL_ERROR: Mutex<String> = Mutex::new(String::new());
 
 #[derive(Serialize)]
 struct State {
@@ -15,6 +17,10 @@ struct State {
     start_minimized: bool,
     windows_startup: bool,
     tray_active: bool,
+    installed: bool,
+    service_running: bool,
+    installing: bool,
+    install_error: String,
     error: String,
 }
 
@@ -29,6 +35,10 @@ pub fn status() -> String {
         start_minimized: enabled(&LocalConfig::get_option(START_MINIMIZED)),
         windows_startup: is_windows_startup(),
         tray_active: crate::cf_qs_tray::is_active(),
+        installed: crate::platform::is_cur_exe_the_installed(),
+        service_running: crate::platform::is_self_service_running(),
+        installing: INSTALLING.load(Ordering::Acquire),
+        install_error: INSTALL_ERROR.lock().unwrap().clone(),
         error: LAST_ERROR.lock().unwrap().clone(),
     }).unwrap_or_else(|_| "{}".to_owned())
 }
@@ -103,14 +113,50 @@ fn register(start: bool) -> io::Result<()> {
 }
 
 pub fn initialize() {
-    let result = register(enabled(&LocalConfig::get_option(START_WINDOWS)));
+    // Installed clients use the service and the native --tray Startup shortcut.
+    // Remove the old portable Run value; never point it back at a download.
+    let result = register(!crate::platform::is_cur_exe_the_installed()
+        && enabled(&LocalConfig::get_option(START_WINDOWS)));
     *LAST_ERROR.lock().unwrap() = result.err().map(|e|
         format!("Não foi possível configurar o início com Windows: {}", e)).unwrap_or_default();
+}
+
+/// Invoked only by the explicit install/repair button. Native handoff handles UAC.
+pub fn install() {
+    if INSTALLING.swap(true, Ordering::AcqRel) { return; }
+    INSTALL_ERROR.lock().unwrap().clear();
+    let result = std::thread::Builder::new().name("cf-qs-install".into()).spawn(|| {
+        let result = if crate::platform::is_cur_exe_the_installed() {
+            // install_service exits after success; on cancellation it returns.
+            crate::platform::install_service();
+            Err(hbb_common::anyhow::anyhow!("Não foi possível iniciar/reparar o serviço. Verifique a autorização de administrador."))
+        } else {
+            crate::platform::install_me("desktopicon startmenu", String::new(), false, false)
+        };
+        match result {
+            Ok(()) => std::process::exit(0), // native installer reopens the installed GUI + tray
+            Err(error) => {
+                *INSTALL_ERROR.lock().unwrap() = format!("Instalação não concluída: {}", error);
+                INSTALLING.store(false, Ordering::Release);
+            }
+        }
+    });
+    if let Err(error) = result {
+        *INSTALL_ERROR.lock().unwrap() = error.to_string();
+        INSTALLING.store(false, Ordering::Release);
+    }
 }
 
 pub fn configure(json: &str) {
     let result = (|| -> Result<(), String> {
         let values: serde_json::Value = serde_json::from_str(json).map_err(|_| "Preferências inválidas.".to_owned())?;
+        if values.get("install").and_then(|v| v.as_bool()) == Some(true) {
+            install();
+            return Ok(());
+        }
+        if crate::platform::is_cur_exe_the_installed() {
+            return Err("A instalação inicia pelo serviço do Windows e pelo ícone da bandeja.".into());
+        }
         for (field, key) in [("start_with_windows", START_WINDOWS), ("start_minimized", START_MINIMIZED)] {
             if let Some(value) = values.get(field) {
                 let value = value.as_bool().ok_or_else(|| "Preferências inválidas.".to_owned())?;

@@ -293,6 +293,16 @@ pub fn apply() -> bool {
                 state.release.clone().ok_or("Versão ausente")?,
             )
         };
+        // Installed QS updates the full bundle/service through the native
+        // installer, never by replacing an installed EXE with the wrapper.
+        if !crate::cf_link::installed_update_exe().is_empty() {
+            let package = folder.join("package.exe");
+            verify_package(&package, &release)?;
+            if !crate::platform::run_uac(&package.to_string_lossy(), "--update")? {
+                return Err("Atualização não autorizada pelo Windows".into());
+            }
+            return Ok(());
+        }
         let target = fs::canonicalize(
             std::env::var_os("CFLINK_PORTABLE_SOURCE")
                 .ok_or("Abra pelo pacote portátil original para atualizar")?,

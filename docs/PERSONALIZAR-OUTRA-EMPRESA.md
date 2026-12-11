@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.18 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.19 e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -124,8 +124,23 @@ conectam a um servidor real. O cliente não precisa da chave privada do servidor
 Preserve as regras implementadas em `scripts/cf_link.rs` e nos hooks de preparação:
 
 - Full realiza e recebe conexões usando IDs do servidor da empresa.
-- QS apenas recebe, fica disponível com o aplicativo aberto e não instala serviço.
+- QS apenas recebe. No Windows 1.0.19, preserve o botão de instalação
+  opcional com serviço, atalhos e bandeja. O modo portátil depende do aplicativo
+  aberto; no instalado, fechar a janela mantém o serviço. Veja
+  [QS instalado no Windows](QS-INSTALADO-WINDOWS.md).
 - QS aceita senha temporária de oito caracteres **ou** aprovação local.
+- Full e QS também aceitam a senha padrão própria da nova empresa, sem exibi-la
+  na tela principal e sem ocultar a senha temporária.
+- Full não envia a senha padrão automaticamente. O usuário digita a senha e
+  pode marcar **Lembrar senha** para aquele computador; recentes e favoritos
+  permanecem disponíveis, inclusive com Documentos indisponível.
+- A escala inicial das conexões é adaptada; escolhas manuais posteriores são preservadas.
+- A tela principal mostra a versão; a consulta de atualizações usa somente o
+  repositório público próprio da nova empresa e respeita a decisão do usuário.
+- No Windows, Full instalado verifica o serviço ao iniciar e tenta iniciar ou
+  reparar quando necessário, com UAC quando exigido; Full portátil e QS
+  portátil não instalam serviço automaticamente. No QS instalado, preserve o
+  estado e o botão explícito de reparo de seu próprio serviço.
 - Os dois perfis usam dark fixo, sem light ou opção de seguir o sistema.
 - Servidor, relay e chave permanecem incorporados e bloqueados na interface.
 - Full e QS são compilados separadamente; nunca habilite as duas features juntas.
@@ -202,7 +217,8 @@ Atualize estes pontos:
 - Nas substituições de `libs/portable/Cargo.toml`, troque os valores novos de
   `ProductName` e `FileDescription`.
 - Atualize os nomes humanos nas mensagens de bloqueio de configuração,
-  instalação QS e serviços macOS, e na mensagem de compilação separada.
+  serviços QS macOS e na mensagem de compilação separada. No Windows, QS
+  permite instalação explícita com serviço; não reintroduza os bloqueios antigos.
   Preserve as condições e os nomes das features nesses mesmos blocos.
 - No dicionário `colors`, altere as cores de destino. As chaves continuam sendo
   as cores originais esperadas no RustDesk.
@@ -256,7 +272,7 @@ instalação. O QS continua portátil, sem esse sufixo.
 
 Em `scripts/verify-windows.py`, atualize os nomes esperados `CFLink` e
 `CFLinkQS` para os nomes internos escolhidos. Preserve a verificação da base
-RustDesk `1.5.0` e do bloqueio de instalação no QS.
+RustDesk `1.5.0` e da instalação opcional habilitada no QS Windows.
 
 ### QS adicional para Windows 32 bits
 
@@ -365,8 +381,10 @@ python scripts\release-manifest.py
 
 Confirme a nova marca em tela, ícones, propriedades do executável e notificações.
 Teste Full iniciando/recebendo e QS recebendo tanto por senha quanto por aprovação.
-Confirme que fechar o QS encerra o suporte, que não permite conexão de saída ou
-instalação de serviço e que servidor e tema continuam bloqueados. Faça um teste
+Confirme que fechar o QS portátil encerra o suporte e que o instalado mantém
+seu serviço; teste instalação pelo botão, atalhos, bandeja, cancelamento do
+UAC, atualização instalada e desinstalação. Não permita conexão de saída e
+mantenha servidor e tema bloqueados. Faça um teste
 real entre dois computadores usando esse mesmo servidor antes de distribuir.
 
 Não use `-SkipFlutter` ao mudar marca/interface nem `-SkipBridge` no primeiro
@@ -453,7 +471,8 @@ automática não significa instalação silenciosa ou obrigatória.** No Windows
 o app baixa o pacote internamente, confere tamanho/SHA-256 e pede confirmação
 para fechar, aplicar e reabrir. O Full instalado usa o fluxo de atualização da
 instalação, que pode pedir UAC; o portátil substitui seu launcher e mantém um
-backup. O QS continua portátil após atualizar.
+backup. O QS portátil continua portátil após atualizar; o QS instalado usa
+o fluxo nativo de atualização da instalação e mantém serviço/atalhos.
 
 Para macOS e Android, o código atual abre o download compatível externamente;
 não promete a mesma instalação interna do Windows. Essas funções só chegam
@@ -634,8 +653,11 @@ a janela na bandeja, com Abrir e Sair. Preserve `cf_qs_tray.rs`, o marcador
 `--cf-qs-startup` no Run e sua conversão em `CFLINK_WINDOWS_STARTUP` pelo
 wrapper; não repasse o marcador como argumento do processo GUI. Reinícios
 do atualizador devem abrir a janela. Se a bandeja falhar, mantenha a janela
-visível. O QS continua sem serviço e sem disponibilidade anterior ao login. Não afirme que macOS/Android possuem
-essas opções Windows.
+visível. Essas preferências são do QS portátil. No QS instalado, preserve o
+serviço/atalho de bandeja nativos e a remoção do antigo Run do portátil, sem
+reativar um caminho de Downloads. Preserve a instalação opcional e o reparo
+explícito documentados em QS-INSTALADO-WINDOWS.md. Não afirme que macOS/Android
+possuem essas opções Windows.
 
 Preencha os dados entre colchetes e entregue o texto abaixo com a cópia do projeto:
 
@@ -674,8 +696,9 @@ endereços com portas e a chave pública, explicando que o ZIP público os omite
 Se for o mesmo servidor da CF, obtenha esses dados separadamente do responsável.
 Nunca solicite a chave privada nem use domínios de exemplo como configuração real.
 Não altere config/source-lock.json, as restrições de conexão ou o dark fixo.
-Atualize update_repository para o repositório de releases da nova empresa.
-QS: somente receber, aplicativo aberto, senha temporária de oito caracteres
+Atualize update_repository para o slug do repositório público próprio informado.
+Não use cdlawliet/cflink-releases nem cdlawliet/CFLink como canal/destino da nova marca.
+QS: somente receber, aplicativo aberto no modo portátil, senha temporária de oito caracteres
 OU aprovação local, também aceitando a senha padrão própria sem exibi-la.
 Full: realizar e receber. Troque default_receive_password pela senha própria
 fornecida. Não envie automaticamente a senha padrão nas conexões de saída.
@@ -683,9 +706,13 @@ Preserve Lembrar senha opcional por computador, recentes e favoritos, escala
 adaptada inicial, versão na tela e verificação/reparo do serviço do Full instalado.
 No QS Windows x64/x86, preserve Iniciar com o Windows e Iniciar minimizado,
 marcados por padrão e respeitando as escolhas salvas. Registre só o portátil
-original da conta atual; não crie serviço, não registre o Full e não copie
+original da conta atual; não crie serviço automaticamente, não registre o Full e não copie
 um caminho fixo da CF. Use o módulo compartilhado cf_qs_startup.rs e preserve
 a interface Flutter/Sciter e os testes de caixa de seleção nativa.
+Preserve o botão Instalar QS neste computador com confirmação/UAC, serviço
+próprio, atalhos e bandeja. No instalado, fechar mantém o serviço; atualize o
+bundle pelo instalador nativo e remova o Run do portátil. Não adote registros
+do Full ou RustDesk original. Siga QS-INSTALADO-WINDOWS.md e valide em máquina real.
 Preserve a consulta automática de atualizações com decisão do usuário e o fluxo
 Windows de download interno, verificação, confirmação, aplicação e reabertura.
 Alinhe nomes dos assets no Dart e nomes dos executáveis/processos no helper

@@ -4,6 +4,13 @@ Os testes de política Full/QS e as verificações dos binários passaram.
 Falta validar uma sessão real entre dois computadores usando seu servidor.
 Registre abaixo os resultados e qualquer erro observado.
 
+Para o QS Windows 1.0.19, siga também o roteiro de
+[QS instalado](QS-INSTALADO-WINDOWS.md). O botão do próprio portátil instala
+serviço, atalhos e bandeja mediante UAC; a validação real de instalação,
+preservação do ID, reboot, atualização instalada e controle remoto continua
+necessária. Compare o bloqueio relatado no QS x86 com e sem instalação.
+Os testes com fixtures de interface/atualizador não comprovam esse resultado.
+
 Para o QS 1.0.18 (x64 e x86), valide também:
 
 - Com ambas as opções marcadas, abrir manualmente deve mostrar a janela.

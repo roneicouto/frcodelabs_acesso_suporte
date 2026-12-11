@@ -34,6 +34,8 @@ footer { border-top:1px solid #41414a; margin-top:12px; padding-top:12px; color:
 #startup-options button { display:block; width:*; background:none; border:none; border-radius:0; padding:3px 0; }
 #startup-hint { color:#aaa; font-size:11px; }
 #startup-error { color:#ffbc71; font-size:11px; }
+#install-confirm { display:none; margin:8px 0; padding:10px; background:#2c2d35; border-radius:8px; }
+#install-confirm .row { margin-top:8px; border-spacing:8px; }
 </style>
 <script type="text/tiscript">
 include "common.tis";
@@ -84,6 +86,7 @@ function refresh() {
     $(#apply).style#display = status.phase == "ready" ? "block" : "none";
     if (status.phase != "ready") confirming = false;
     $(#update-confirm).style#display = confirming ? "block" : "none";
+    showStartup(JSON.parse(handler.cf_qs_startup_status()));
     fitWindow();
   } catch(e) { stdout.println(e); }
   return true;
@@ -97,7 +100,7 @@ function self.ready() {
   try {
     var startup = JSON.parse(handler.cf_qs_startup_init());
     showStartup(startup);
-    if (startup.windows_startup && startup.start_minimized) self.timer(150ms, function() {
+    if (!startup.installed && startup.windows_startup && startup.start_minimized) self.timer(150ms, function() {
       showStartup(JSON.parse(handler.cf_qs_startup_hide()));
       return false;
     });
@@ -105,6 +108,14 @@ function self.ready() {
   } catch(e) { $(#startup-error).text = "Não foi possível carregar as opções de inicialização. " + e; }
 }
 function showStartup(state) {
+  $(#portable-options).style#display = state.installed ? "none" : "block";
+  $(#installed-info).style#display = state.installed ? "block" : "none";
+  $(#service-state).text = state.service_running ? "QS instalado · Serviço ativo" : "QS instalado · Serviço parado";
+  $(#install).style#display = state.installed && state.service_running ? "none" : "block";
+  $(#install).state.disabled = state.installing;
+  $(#install).text = state.installing ? "Aguarde a autorização do Windows…" : (state.installed ? "Iniciar / reparar serviço" : "Instalar QS neste computador");
+  $(#install-error).text = state.install_error || "";
+  $(#exit).text = state.installed ? "Fechar janela" : "Sair";
   $(#start-windows).value = state.start_with_windows;
   $(#start-minimized).value = state.start_minimized;
   $(#startup-error).text = state.error || "";
@@ -133,6 +144,12 @@ function self.closing() {
   return true;
 }
 event click $(#refresh-password) { handler.update_temporary_password(); refresh(); }
+event click $(#install) { $(#install-confirm).style#display = "block"; fitWindow(); }
+event click $(#cancel-install) { $(#install-confirm).style#display = "none"; }
+event click $(#confirm-install) {
+  $(#install-confirm).style#display = "none";
+  showStartup(JSON.parse(handler.cf_qs_startup_set('{"install":true}')));
+}
 event click $(#check) { deferred = false; handler.cf_qs_check(); refresh(); }
 event click $(#download) { handler.cf_qs_download(); refresh(); }
 event click $(#later) { deferred = true; refresh(); }
@@ -169,7 +186,9 @@ event click $(#sciter-site) { handler.open_url("https://sciter.com/"); }
   <div .hint>Para receber suporte, informe seu ID e senha ou aprove a solicitação de acesso.</div>
   <div .field><div .label>ID</div><input|text #id readonly value="Aguardando ID..." /></div>
   <div .field><div .label>Senha de uso único</div><div .row><input|text #password readonly value="—" /><button #refresh-password title="Gerar nova senha">↻</button></div></div>
-  <footer><div #startup-options><button|checkbox #start-windows checked>Iniciar com o Windows</button><button|checkbox #start-minimized checked>Iniciar minimizado</button><div>Na bandeja, somente ao iniciar com o Windows.</div><div #startup-hint>Mantenha o portátil nesta pasta.</div><div #startup-error></div></div><div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
+  <footer><div #startup-options><div #portable-options><button|checkbox #start-windows checked>Iniciar com o Windows</button><button|checkbox #start-minimized checked>Iniciar minimizado</button><div>Na bandeja, somente ao iniciar com o Windows.</div><div #startup-hint>Mantenha o portátil nesta pasta.</div></div><div #installed-info style="display:none"><div #service-state></div><div>O serviço continua ativo ao fechar a janela. Abra pelo atalho ou pela bandeja.</div></div><div #startup-error></div></div>
+    <button #install>Instalar QS neste computador</button><div #install-error style="color:#ffbc71"></div><div #install-confirm>Será instalado ou reparado o serviço do QS, com atalho na área de trabalho e bandeja. O suporte continuará disponível com a janela fechada, mantendo senha ou aprovação. O Windows pedirá autorização de administrador; o atendimento atual poderá ser interrompido.<div .row><button #cancel-install>Cancelar</button><button #confirm-install .primary>Continuar</button></div></div>
+    <div .row><span>Versão __VERSION__ · 32 bits</span><button #show-about>Sobre</button></div>
     <div #update><div #update-text>Verificando atualização...</div><div #update-actions><button #check>Verificar</button><button #download .primary style="display:none">Baixar</button><button #later style="display:none">Mais tarde</button><button #apply .primary style="display:none">Atualizar e reiniciar</button></div><div #update-confirm>A atualização fechará o QS e interromperá o suporte. Deseja atualizar e reabrir?<div .row><button #cancel-update>Cancelar</button><button #confirm-update .primary>Confirmar e reiniciar</button></div></div></div>
     <div #connection>● Conectando ao servidor...</div>
     <div style="text-align:right; margin-top:18px"><button #exit>Sair</button></div>

@@ -55,13 +55,16 @@ Preserve o exportador e cumpra a
 Desde 1.0.17, o QS x86 e o QS x64 oferecem **Iniciar com o Windows** e **Iniciar
 minimizado**, ambas ativas na primeira abertura. Preferências explícitas são
 preservadas. A inicialização usa HKCU/Run e o portátil original da conta atual;
-ao mover o arquivo, abra-o no novo local. Não instala serviço. Minimizar mantém
+ao mover o arquivo, abra-o no novo local. Esse é o modo portátil. Desde
+1.0.19, o botão **Instalar QS neste computador** permite usar serviço,
+atalhos e bandeja nativos, com UAC explícito; veja
+[QS instalado no Windows](QS-INSTALADO-WINDOWS.md). Minimizar mantém
 o aplicativo aberto; fechar continua encerrando o suporte. O teste offline
 Sciter verifica que as atualizações da tela não restauram a janela minimizada
 e que o evento nativo da caixa de seleção salva o desmarque.
 
 - Somente recebe conexões pelo servidor/chave fixados; sem editor de servidor,
-  área de acesso de saída ou instalação de serviço permanente.
+  área de acesso de saída. A instalação de serviço Windows é opcional e explícita.
 - Tema escuro, marca, versão e Sobre/Licenças próprios da interface Sciter.
 - Exibe ID e senha temporária de oito caracteres; aceita também a senha padrão
   configurada ou aprovação local. A senha padrão não aparece na tela principal.
@@ -123,8 +126,10 @@ Confira em Windows 7 SP1 e em um Windows atual:
 2. Abertura sem erro de DLL/API, interface/ícones, ID e conexão ao servidor.
 3. Recebimento pelo Full x64 usando senha temporária, senha padrão e aprovação;
    teste também recusa. Confira imagem, teclado, mouse e área de transferência.
-4. Servidor bloqueado, inexistência de saída e instalação permanente; fechar
-   deve encerrar a disponibilidade e a sessão de suporte.
+4. Servidor bloqueado, inexistência de saída e instalação opcional; fechar
+   no modo portátil deve encerrar a disponibilidade e a sessão de suporte.
+   No instalado, conferir serviço ativo, atalho, bandeja e atendimento com a
+   janela fechada; testar recusa do UAC e desinstalação.
 5. Duas versões reais x86 para consulta, download, confirmação, substituição e
    reabertura; preserve ID/configurações e confira o backup.
 6. Rede indisponível, pacote corrompido/x64, cancelamento da confirmação e
@@ -145,6 +150,10 @@ testados diretamente no helper de produção com fixtures isoladas. Ao repetir
 `cargo test`, configure o runner de console separadamente dos flags GUI do app.
 
 ## Superfície de regressão
+
+A descrição abaixo registra a introdução original do pacote x86. Desde
+1.0.19, os módulos compartilhados também habilitam a instalação opcional do
+QS Windows e a atualização instalada; siga QS-INSTALADO-WINDOWS.md ao mantê-los.
 
 O preparador específico altera somente o snapshot x86: `Cargo.toml`/lock para
 Sciter e criptografia corretos, `lib.rs`/`main.rs` para o módulo/helper nativo,
