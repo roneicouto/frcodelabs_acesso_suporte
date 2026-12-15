@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.19 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.20 e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -121,9 +121,19 @@ na cópia privada de compilação. Preserve as versões/commits de
 `config/source-lock.json`. Os domínios `.invalid` acima são exemplos e não
 conectam a um servidor real. O cliente não precisa da chave privada do servidor.
 
+Se existir `legacy_server`, pergunte se a nova empresa usará um ou dois
+servidores. Explique que o bloco preserva o antigo para o Full durante a
+migração e solicite ID/relay/chave pública de cada destino autorizado. Não
+copie o legado CF por suposição. A marca nova com um único servidor deve
+omitir esse bloco; clientes CF existentes exigem planejamento antes de removê-lo.
+Arquivos `.env` operacionais são locais e nunca devem ser publicados.
+
 Preserve as regras implementadas em `scripts/cf_link.rs` e nos hooks de preparação:
 
-- Full realiza e recebe conexões usando IDs do servidor da empresa.
+- Full recebe pelo servidor principal e realiza conexões aos servidores
+  autorizados. Com `legacy_server` configurado, preserve o seletor Novo/Antigo
+  e a separação de históricos/senhas por destino. Consulte
+  [Migração de servidores](MIGRACAO-SERVIDORES.md). O QS usa somente o principal.
 - QS apenas recebe. No Windows 1.0.19, preserve o botão de instalação
   opcional com serviço, atalhos e bandeja. O modo portátil depende do aplicativo
   aberto; no instalado, fechar a janela mantém o serviço. Veja
@@ -700,7 +710,12 @@ Atualize update_repository para o slug do repositório público próprio informa
 Não use cdlawliet/cflink-releases nem cdlawliet/CFLink como canal/destino da nova marca.
 QS: somente receber, aplicativo aberto no modo portátil, senha temporária de oito caracteres
 OU aprovação local, também aceitando a senha padrão própria sem exibi-la.
-Full: realizar e receber. Troque default_receive_password pela senha própria
+Full: receber pelo principal e realizar conexões aos destinos autorizados.
+Pergunte se haverá migração com dois servidores. Se sim, solicite dados
+autorizados de ambos e preserve Novo/Antigo, ID@novo, chaves/relays por sessão,
+recentes/favoritos e senhas separados. Se for uma marca nova com um servidor,
+omita legacy_server e não reutilize o legado CF. Nunca publique arquivos .env.
+Troque default_receive_password pela senha própria
 fornecida. Não envie automaticamente a senha padrão nas conexões de saída.
 Preserve Lembrar senha opcional por computador, recentes e favoritos, escala
 adaptada inicial, versão na tela e verificação/reparo do serviço do Full instalado.
@@ -752,3 +767,9 @@ também os nomes de assets e o User-Agent em `scripts/cf_update.dart` e as URLs
 da documentação. Preserve a seleção por sistema/perfil, a validação de origem
 dos downloads e a decisão do usuário. Use labels de assets terminados em `vX.Y.Z`
 para indicar versões reais quando uma release contiver pacotes de versões diferentes.
+
+Na migração 1.0.20, a sanitização também deve esvaziar ID/relay/chave pública
+de `legacy_server` e constantes `LEGACY_*`. Preserve o bloqueio de `.env` no
+Git/ZIP e os testes de `source_privacy.py`; não basta remover os dados do
+servidor principal. O agente deve pedir os dados autorizados de cada servidor,
+além da senha e do repositório próprios da nova empresa.

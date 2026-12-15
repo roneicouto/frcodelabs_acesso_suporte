@@ -1,5 +1,9 @@
 # Compilar CF Link no MacBook
 
+Para a migração 1.0.20, siga [Migração de servidores](MIGRACAO-SERVIDORES.md):
+principal novo no QS, seletor Novo/Antigo no Full, chaves/relays e históricos
+separados. Os DMGs existentes 1.0.2 permanecem antigos até recompilar no Mac.
+
 O código do projeto está no repositório `cdlawliet/CFLink`. Clone-o no MacBook
 para compilar Full e QS. Os testes de conexão real do piloto Windows continuam
 registrados em `docs/VALIDACAO-WINDOWS.md`; a publicação do código não substitui

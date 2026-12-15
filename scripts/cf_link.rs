@@ -2,8 +2,9 @@ use hbb_common::{bail, config, ResultType};
 use std::sync::{Once, OnceLock};
 
 use crate::cf_link_config::{
-    decode, DEFAULT_RECEIVE_PASSWORD_ENC, FULL_APP_NAME, ID_SERVER_ENC, PUBLIC_KEY_ENC,
-    QS_APP_NAME, RELAY_SERVER_ENC, SECONDARY_RECEIVE_PASSWORD_ENC,
+    decode, DEFAULT_RECEIVE_PASSWORD_ENC, FULL_APP_NAME, ID_SERVER_ENC, LEGACY_ID_SERVER_ENC,
+    LEGACY_PUBLIC_KEY_ENC, LEGACY_RELAY_SERVER_ENC, PUBLIC_KEY_ENC, QS_APP_NAME, RELAY_SERVER_ENC,
+    SECONDARY_RECEIVE_PASSWORD_ENC,
 };
 
 static INIT: Once = Once::new();
@@ -31,6 +32,21 @@ fn default_receive_password() -> &'static str {
 fn secondary_receive_password() -> &'static str {
     static VAL: OnceLock<String> = OnceLock::new();
     VAL.get_or_init(|| decode(SECONDARY_RECEIVE_PASSWORD_ENC)).as_str()
+}
+
+fn legacy_id_server() -> &'static str {
+    static VAL: OnceLock<String> = OnceLock::new();
+    VAL.get_or_init(|| decode(LEGACY_ID_SERVER_ENC)).as_str()
+}
+
+fn legacy_relay_server() -> &'static str {
+    static VAL: OnceLock<String> = OnceLock::new();
+    VAL.get_or_init(|| decode(LEGACY_RELAY_SERVER_ENC)).as_str()
+}
+
+fn legacy_public_key() -> &'static str {
+    static VAL: OnceLock<String> = OnceLock::new();
+    VAL.get_or_init(|| decode(LEGACY_PUBLIC_KEY_ENC)).as_str()
 }
 
 #[cfg(windows)]
@@ -69,6 +85,7 @@ pub fn init() {
                 ("hide-network-settings", "Y"),
                 ("register-device", "N"),
                 ("cf-profile", if cfg!(feature = "cf-qs") { "qs" } else { "full" }),
+                ("cf-dual-server", if cfg!(feature = "cf-full") && !legacy_id_server().is_empty() { "Y" } else { "N" }),
                 ("cf-dark-only", "Y"),
                 ("default-connect-password", ""),
             ]
@@ -136,14 +153,83 @@ fn qs_window_required() -> &'static str {
     "Y"
 }
 
-pub fn validate_peer(peer: &str, has_other_server: bool) -> ResultType<()> {
+type OtherServer = (String, String, String);
+
+#[derive(Clone, Copy)]
+struct ApprovedServer { id: &'static str, key: &'static str, relay: &'static str }
+fn primary_server() -> ApprovedServer {
+    ApprovedServer { id: id_server(), key: public_key(), relay: relay_server() }
+}
+fn legacy_server() -> Option<ApprovedServer> {
+    let id = legacy_id_server();
+    if id.is_empty() { None } else { Some(ApprovedServer { id, key: legacy_public_key(), relay: legacy_relay_server() }) }
+}
+
+fn matches_server(server: &str, approved: ApprovedServer) -> bool {
+    !approved.id.is_empty() && (server.eq_ignore_ascii_case(approved.id)
+        || approved.id.strip_suffix(":21116").map_or(false, |host| server.eq_ignore_ascii_case(host)))
+}
+
+fn choose_server(server: &str, primary: ApprovedServer, legacy: Option<ApprovedServer>) -> ResultType<ApprovedServer> {
+    if server == "novo" || matches_server(server, primary) { return Ok(primary); }
+    if let Some(legacy) = legacy {
+        if server == "antigo" || matches_server(server, legacy) { return Ok(legacy); }
+    }
+    bail!("Servidor não autorizado pelo FR CODE LABS")
+}
+
+fn route_with_servers(peer: &str, other: Option<&OtherServer>, primary: ApprovedServer,
+                      legacy: Option<ApprovedServer>) -> ResultType<Option<OtherServer>> {
+    if hbb_common::is_ip_str(peer) || hbb_common::is_domain_port_str(peer) {
+        bail!("FR CODE LABS só permite acessar IDs dos servidores autorizados");
+    }
+    let real_id = other.map_or(peer, |target| target.0.as_str());
+    if real_id.is_empty() || !real_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        || peer.split('@').next() != Some(real_id) {
+        bail!("ID de acesso inválido");
+    }
+    let selected = if let Some((_, server, _)) = other {
+        choose_server(server, primary, legacy)?
+    } else if let Some(legacy) = legacy {
+        // Bare IDs predate the migration. Keep saved passwords/history on the
+        // old server; new connections use the distinct ID@novo namespace.
+        legacy
+    } else {
+        return Ok(None);
+    };
+    Ok(Some((real_id.to_owned(), selected.id.to_owned(), selected.key.to_owned())))
+}
+
+pub fn prepare_connection(peer: &str, other: &mut Option<OtherServer>) -> ResultType<()> {
     if cfg!(feature = "cf-qs") {
         bail!("Incoming only mode");
     }
-    if has_other_server || hbb_common::is_ip_str(peer) || hbb_common::is_domain_port_str(peer) {
-        bail!("FR CODE LABS only connects to IDs on the company server");
-    }
+    *other = route_with_servers(peer, other.as_ref(), primary_server(), legacy_server())?;
     Ok(())
+}
+
+pub fn relay_for_server(server: &str, advertised: &str) -> String {
+    let primary = primary_server();
+    if matches_server(server, primary) { return primary.relay.to_owned(); }
+    if let Some(legacy) = legacy_server() {
+        if matches_server(server, legacy) { return legacy.relay.to_owned(); }
+    }
+    advertised.to_owned()
+}
+
+pub fn online_groups(ids: &[String]) -> std::collections::BTreeMap<String, Vec<(String, String)>> {
+    let mut groups = std::collections::BTreeMap::<String, Vec<(String, String)>>::new();
+    if cfg!(feature = "cf-qs") { return groups; }
+    let primary = primary_server();
+    let legacy = legacy_server();
+    for stored in ids {
+        let other = stored.split_once('@').map(|(id, server)| (id.to_owned(), server.to_owned(), String::new()));
+        if let Ok(route) = route_with_servers(stored, other.as_ref(), primary, legacy) {
+            let (id, server, _) = route.unwrap_or_else(|| (stored.clone(), primary.id.into(), primary.key.into()));
+            groups.entry(server).or_default().push((stored.clone(), id));
+        }
+    }
+    groups
 }
 
 pub fn receive_password() -> Option<&'static str> {
@@ -187,10 +273,24 @@ mod tests {
 
     #[test]
     fn connection_policy() {
-        assert!(validate_peer("123456789", true).is_err());
-        assert!(validate_peer("192.0.2.1", false).is_err());
-        assert!(validate_peer("other.example:21118", false).is_err());
-        assert_eq!(validate_peer("123456789", false).is_ok(), !cfg!(feature = "cf-qs"));
+        let mut unknown = Some(("123456789".into(), "unauthorized.example.invalid".into(), "".into()));
+        assert!(prepare_connection("123456789@unauthorized.example.invalid", &mut unknown).is_err());
+        assert!(prepare_connection("192.0.2.1", &mut None).is_err());
+        assert!(prepare_connection("other.example:21118", &mut None).is_err());
+        assert_eq!(prepare_connection("123456789", &mut None).is_ok(), !cfg!(feature = "cf-qs"));
+    }
+
+    #[test]
+    fn migration_routes_are_pinned_and_isolated_per_connection() {
+        const NEW: ApprovedServer = ApprovedServer { id: "new.example.invalid:21116", key: "new-key", relay: "new-relay.example.invalid:21117" };
+        const OLD: ApprovedServer = ApprovedServer { id: "old.example.invalid:21116", key: "old-key", relay: "old-relay.example.invalid:21117" };
+        let old = std::thread::spawn(|| route_with_servers("123456789", None, NEW, Some(OLD)).unwrap().unwrap());
+        let new = std::thread::spawn(|| route_with_servers("123456789@novo", Some(&("123456789".into(), "novo".into(), "untrusted-key".into())), NEW, Some(OLD)).unwrap().unwrap());
+        assert_eq!(old.join().unwrap(), ("123456789".into(), OLD.id.into(), OLD.key.into()));
+        assert_eq!(new.join().unwrap(), ("123456789".into(), NEW.id.into(), NEW.key.into()));
+        assert!(route_with_servers("192.0.2.1", Some(&("123456789".into(), "novo".into(), "".into())), NEW, Some(OLD)).is_err());
+        assert!(route_with_servers("123456789@public", Some(&("123456789".into(), "public".into(), "".into())), NEW, Some(OLD)).is_err());
+        assert!(route_with_servers("123456789", None, NEW, None).unwrap().is_none());
     }
 
     #[test]

@@ -48,6 +48,16 @@ def main():
     if secondary_password and len(secondary_password) < 12:
         raise ValueError("Secondary receive password must contain at least 12 characters")
 
+    legacy = config.get("legacy_server") or {}
+    legacy_id = os.environ.get("FR_LEGACY_ID_SERVER", "").strip() or legacy.get("id_server", "").strip()
+    legacy_relay = os.environ.get("FR_LEGACY_RELAY_SERVER", "").strip() or legacy.get("relay_server", "").strip()
+    legacy_key = os.environ.get("FR_LEGACY_PUBLIC_KEY", "").strip() or legacy.get("public_key", "").strip()
+    if any((legacy_id, legacy_relay, legacy_key)):
+        if not all((legacy_id, legacy_relay, legacy_key)):
+            raise ValueError("Configure todos os campos do servidor antigo (FR_LEGACY_* ou legacy_server) ou remova-os")
+        if len(base64.b64decode(legacy_key, validate=True)) != 32:
+            raise ValueError("Expected a 32-byte legacy Ed25519 public key")
+
     xor_key = hashlib.sha256(f"FRCodeLabs:{key}:{config['version']}".encode("utf-8")).digest()
 
     def xor_bytes(value: str) -> str:
@@ -61,8 +71,12 @@ def main():
         "PUBLIC_KEY_ENC": xor_bytes(key),
         "DEFAULT_RECEIVE_PASSWORD_ENC": xor_bytes(default_password),
         "SECONDARY_RECEIVE_PASSWORD_ENC": xor_bytes(secondary_password),
+        "LEGACY_ID_SERVER_ENC": xor_bytes(legacy_id),
+        "LEGACY_RELAY_SERVER_ENC": xor_bytes(legacy_relay),
+        "LEGACY_PUBLIC_KEY_ENC": xor_bytes(legacy_key),
     }
     plain_constants = {
+        "CUSTOMIZATION_VERSION": config["version"],
         "FULL_APP_NAME": config["full_app_name"],
         "QS_APP_NAME": config["qs_app_name"],
     }
@@ -78,6 +92,40 @@ def main():
         "}\n",
     )
     write_if_changed(SOURCE / "src/cf_link.rs", (ROOT / "scripts/cf_link.rs").read_text(encoding="utf-8"))
+    for name in ['cf_server_route.dart', 'cf_servers.dart']:
+        write_if_changed(SOURCE / 'flutter/lib' / name, (ROOT / 'scripts' / name).read_text(encoding='utf-8'))
+    connection_page = SOURCE / 'flutter/lib/desktop/pages/connection_page.dart'
+    replace_once(connection_page, "import '../../common.dart';", "import '../../common.dart';\nimport '../../cf_server_route.dart';\nimport '../../cf_servers.dart';")
+    replace_once(connection_page, "  String selectedConnectionType = 'Connect';", "  String selectedConnectionType = 'Connect';\n  String _cfServer = 'novo';\n  bool get _cfDualServer => bind.mainGetBuildinOption(key: 'cf-dual-server') == 'Y';")
+    replace_once(connection_page, '            _idController.id = lastRemoteId;', '''            _idController.id = lastRemoteId;
+            if (_cfDualServer && lastRemoteId.isNotEmpty) _cfServer = CfServerRoute.serverForId(lastRemoteId);''')
+    replace_once(connection_page, '    var id = _idController.id;\n    connect(context, id,', '''    var id = _idController.id;
+    if (_cfDualServer) id = CfServerRoute.connectionId(id, _cfServer);
+    connect(context, id,''')
+    replace_once(connection_page, '            getConnectionPageTitle(context, false).marginOnly(bottom: 15),', '''            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            if (_cfDualServer) CfServerSelector(value: _cfServer, onChanged: (next) {
+              setState(() {
+                _cfServer = next;
+                _idController.id = CfServerRoute.connectionId(_idController.id, next, changeServer: true);
+              });
+            }),''')
+    replace_once(connection_page, '                      _idController.id = option.id;', '''                      _idController.id = option.id;
+                      if (_cfDualServer) _cfServer = CfServerRoute.serverForId(option.id);''')
+    replace_once(connection_page, '                            _idController.id = v;', '''                            _idController.id = v;
+                            if (_cfDualServer && v.contains('@')) {
+                              setState(() { _cfServer = CfServerRoute.serverForId(v); });
+                            }''')
+    peer_card = SOURCE / 'flutter/lib/common/widgets/peer_card.dart'
+    replace_once(peer_card, "import 'package:flutter/material.dart';", "import 'package:flutter/material.dart';\nimport '../../cf_server_route.dart';")
+    text = peer_card.read_text(encoding='utf-8')
+    old_label = 'peer.alias.isEmpty ? formatID(peer.id) : peer.alias,'
+    new_label = '''bind.mainGetBuildinOption(key: 'cf-dual-server') == 'Y'
+                              ? CfServerRoute.peerLabel(peer.id, peer.alias.isEmpty ? formatID(peer.id) : peer.alias)
+                              : peer.alias.isEmpty ? formatID(peer.id) : peer.alias,'''
+    if new_label not in text:
+        if text.count(old_label) != 2:
+            raise RuntimeError('Unexpected peer card labels')
+        write_if_changed(peer_card, text.replace(old_label, new_label))
     write_if_changed(SOURCE / "src/cf_qs_startup.rs", (ROOT / "scripts/cf_qs_startup.rs").read_text(encoding="utf-8"))
     write_if_changed(SOURCE / "src/cf_qs_tray.rs", (ROOT / "scripts/cf_qs_tray.rs").read_text(encoding="utf-8"))
     lib = SOURCE / "src/lib.rs"
@@ -159,7 +207,72 @@ def main():
     replace_once(SOURCE / "src/platform/linux.rs", "pub fn install_service() -> bool {", "pub fn install_service() -> bool {\n    #[cfg(feature = \"cf-qs\")]\n    return false;")
     replace_once(SOURCE / "src/platform/linux.rs", "pub fn uninstall_service(show_new_window: bool, _: bool) -> bool {", "pub fn uninstall_service(show_new_window: bool, _: bool) -> bool {\n    #[cfg(feature = \"cf-qs\")]\n    return false;")
     replace_once(SOURCE / "src/service.rs", '#[cfg(target_os = "macos")]\nfn main() {', '#[cfg(target_os = "macos")]\nfn main() {\n    #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n    crate::common::load_custom_client();')
-    replace_once(SOURCE / "src/client.rs", '        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {', '        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n        crate::cf_link::validate_peer(peer, interface.get_lch().read().unwrap().other_server.is_some())?;\n        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {')
+    client = SOURCE / 'src/client.rs'
+    old_hook = '        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n        crate::cf_link::validate_peer(peer, interface.get_lch().read().unwrap().other_server.is_some())?;\n'
+    route_hook = '''        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]
+        {
+            let login = interface.get_lch();
+            let mut login = login.write().unwrap();
+            crate::cf_link::prepare_connection(peer, &mut login.other_server)?;
+        }
+'''
+    write_if_changed(client, client.read_text(encoding='utf-8').replace(old_hook, route_hook))
+    incoming = '        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {'
+    replace_once(client, incoming, route_hook + incoming)
+    replace_once(client, '                            relay_server = ph.relay_server;', '''                            relay_server = ph.relay_server;
+                            #[cfg(any(feature = "cf-full", feature = "cf-qs"))]
+                            { relay_server = crate::cf_link::relay_for_server(&rendezvous_server, &relay_server); }''')
+    replace_once(client, '                    Some(rendezvous_message::Union::RelayResponse(rr)) => {', '''                    Some(rendezvous_message::Union::RelayResponse(rr)) => {
+                        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]
+                        let rr = {
+                            let mut response = rr;
+                            response.relay_server = crate::cf_link::relay_for_server(&rendezvous_server, &response.relay_server);
+                            response
+                        };''')
+    replace_once(client, '    ) -> ResultType<Stream> {\n        let mut succeed = false;', '''    ) -> ResultType<Stream> {
+        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]
+        let relay_server = crate::cf_link::relay_for_server(rendezvous_server, &relay_server);
+        let mut succeed = false;''')
+    replace_once(client, '    async fn create_online_stream() -> ResultType<Stream> {\n        let (rendezvous_server, _servers, _contained) =\n            crate::get_rendezvous_server(READ_TIMEOUT).await;', '''    async fn create_online_stream(server: Option<&str>) -> ResultType<Stream> {
+        let rendezvous_server = if let Some(server) = server { server.to_owned() } else {
+            crate::get_rendezvous_server(READ_TIMEOUT).await.0
+        };''')
+    replace_once(client, '        let tmp: Vec<&str> = rendezvous_server.split(":").collect();', '        let tmp: Vec<&str> = rendezvous_server.rsplitn(2, ":").collect();')
+    # rsplitn keeps bracketed IPv6 hosts intact; the port is now index zero.
+    replace_once(client, '        let port: u16 = tmp[1].parse()?;', '        let port: u16 = tmp[0].parse()?;')
+    replace_once(client, '        let online_server = format!("{}:{}", tmp[0], port - 1);', '        let online_server = format!("{}:{}", tmp[1], port - 1);')
+    replace_once(client, '''    async fn query_online_states_(
+        ids: &Vec<String>,
+        timeout: std::time::Duration,
+    ) -> ResultType<(Vec<String>, Vec<String>)> {''', '''    async fn query_online_states_(
+        ids: &Vec<String>,
+        timeout: std::time::Duration,
+    ) -> ResultType<(Vec<String>, Vec<String>)> {
+        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]
+        {
+            let groups = crate::cf_link::online_groups(ids);
+            let mut online = Vec::new();
+            let mut offline = Vec::new();
+            for (server, pairs) in groups {
+                let real_ids = pairs.iter().map(|(_, id)| id.clone()).collect();
+                let (found, _) = query_online_states_on_server(&real_ids, timeout, Some(&server)).await
+                    .unwrap_or_default();
+                for (stored, id) in pairs {
+                    if found.contains(&id) { online.push(stored); } else { offline.push(stored); }
+                }
+            }
+            return Ok((online, offline));
+        }
+        #[cfg(not(any(feature = "cf-full", feature = "cf-qs")))]
+        query_online_states_on_server(ids, timeout, None).await
+    }
+
+    async fn query_online_states_on_server(
+        ids: &Vec<String>,
+        timeout: std::time::Duration,
+        server: Option<&str>,
+    ) -> ResultType<(Vec<String>, Vec<String>)> {''')
+    replace_once(client, '        let mut socket = match create_online_stream().await {', '        let mut socket = match create_online_stream(server).await {')
     replace_once(SOURCE / "src/flutter_ffi.rs", '        log::debug!("startServer from jvm");', '        #[cfg(any(feature = "cf-full", feature = "cf-qs"))]\n        crate::cf_link::init();\n        log::debug!("startServer from jvm");')
     old_close = '''  void onWindowClose() async {
     if (isMainWindow && bind.mainGetBuildinOption(key: 'cf-profile') == 'qs') {

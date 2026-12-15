@@ -1,5 +1,9 @@
 # Validação do piloto Windows
 
+Para a migração 1.0.20, siga [Migração de servidores](MIGRACAO-SERVIDORES.md):
+principal novo no QS, seletor Novo/Antigo no Full, chaves/relays e históricos
+separados. Os DMGs existentes 1.0.2 permanecem antigos até recompilar no Mac.
+
 Os testes de política Full/QS e as verificações dos binários passaram.
 Falta validar uma sessão real entre dois computadores usando seu servidor.
 Registre abaixo os resultados e qualquer erro observado.

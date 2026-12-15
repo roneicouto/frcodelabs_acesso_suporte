@@ -9,6 +9,9 @@ BUILD_NOTICE = '''# Antes de compilar estes fontes públicos
 A senha padrão, os endereços dos servidores e a chave pública da operação
 não são distribuídos neste ZIP. Em `config/client.json`, os campos
 `default_receive_password`, `id_server` e `relay_server` ficam vazios.
+Se houver `legacy_server`, seus endereços e sua chave pública também ficam vazios.
+Arquivos `.env` operacionais não são distribuídos. Para manter o Full com dois
+servidores, preencha os três campos desse bloco com os dados autorizados do antigo.
 As constantes Rust correspondentes e `assets/id_ed25519.pub` também ficam vazios.
 Exemplos na documentação usam domínios fictícios `.invalid`.
 
@@ -28,14 +31,17 @@ binários sem a configuração usada na compilação original.
 def connection_replacements(config, root):
     """Read private settings without writing to the build configuration."""
     replacements = {}
-    for field, example in [('id_server', 'id.example.invalid'),
-                           ('relay_server', 'relay.example.invalid')]:
-        endpoint = config.get(field, '')
-        if endpoint:
-            parsed = urlsplit('//' + endpoint)
-            replacements[endpoint] = example + (f':{parsed.port}' if parsed.port else '')
-            if parsed.hostname:
-                replacements.setdefault(parsed.hostname, 'server.example.invalid')
+    for settings in (config, config.get('legacy_server') or {}):
+        for field, example in [('id_server', 'id.example.invalid'),
+                               ('relay_server', 'relay.example.invalid')]:
+            endpoint = settings.get(field, '')
+            if endpoint:
+                parsed = urlsplit('//' + endpoint)
+                replacements[endpoint] = example + (f':{parsed.port}' if parsed.port else '')
+                if parsed.hostname:
+                    replacements.setdefault(parsed.hostname, 'server.example.invalid')
+        if settings.get('public_key'):
+            replacements[settings['public_key']] = 'PUBLIC_KEY_REQUIRED'
     key_path = config.get('public_key_file')
     if key_path:
         key = (root / key_path).read_text(encoding='utf-8-sig').strip()
@@ -51,12 +57,16 @@ def public_source_bytes(name, data, forbidden_passwords, connections=None):
         for field in ('default_receive_password', 'secondary_receive_password', 'id_server', 'relay_server'):
             if field in config:
                 config[field] = ''
+        if isinstance(config.get('legacy_server'), dict):
+            for field in ('id_server', 'relay_server', 'public_key'):
+                if field in config['legacy_server']:
+                    config['legacy_server'][field] = ''
         data = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     elif normalized.endswith('/upstream/src/cf_link_config.rs'):
         text = '\n'.join(data.decode('utf-8-sig').splitlines()) + '\n'
-        text = re.sub(r'(?m)^pub const (DEFAULT_RECEIVE_PASSWORD|SECONDARY_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*;[ \t]*$',
+        text = re.sub(r'(?m)^pub const (DEFAULT_RECEIVE_PASSWORD|SECONDARY_RECEIVE_PASSWORD|(?:LEGACY_)?(?:ID_SERVER|RELAY_SERVER|PUBLIC_KEY)):[^\r\n]*;[ \t]*$',
                       lambda m: f'pub const {m.group(1)}: &str = "";', text)
-        text = re.sub(r'(?m)^pub const (XOR_KEY|DEFAULT_RECEIVE_PASSWORD_ENC|SECONDARY_RECEIVE_PASSWORD_ENC|ID_SERVER_ENC|RELAY_SERVER_ENC|PUBLIC_KEY_ENC):[^\r\n]*;[ \t]*$',
+        text = re.sub(r'(?m)^pub const (XOR_KEY|DEFAULT_RECEIVE_PASSWORD_ENC|SECONDARY_RECEIVE_PASSWORD_ENC|(?:LEGACY_)?(?:ID_SERVER_ENC|RELAY_SERVER_ENC|PUBLIC_KEY_ENC)):[^\r\n]*;[ \t]*$',
                       lambda m: f'pub const {m.group(1)}: &[u8] = &[];', text)
         data = text.encode('utf-8')
     elif normalized.endswith('/assets/id_ed25519.pub'):
@@ -77,16 +87,20 @@ def verify_public_zip(path, forbidden_passwords):
         for name in archive.namelist():
             data = archive.read(name)
             normalized = name.replace('\\', '/')
+            if normalized.rsplit('/', 1)[-1].startswith('.env'):
+                raise ValueError('Operational env file must not be published')
             if normalized.endswith('/config/client.json'):
                 config = json.loads(data.decode('utf-8-sig'))
                 if any(config.get(field) for field in ('default_receive_password', 'secondary_receive_password', 'id_server', 'relay_server')):
                     raise ValueError('Public source configuration contains operational settings')
+                if any((config.get('legacy_server') or {}).get(field) for field in ('id_server', 'relay_server', 'public_key')):
+                    raise ValueError('Public source contains legacy operational settings')
             if normalized.endswith('/upstream/src/cf_link_config.rs'):
                 content = data.decode('utf-8-sig')
-                matches = re.findall(r'(?m)^pub const (?:DEFAULT_RECEIVE_PASSWORD|SECONDARY_RECEIVE_PASSWORD|ID_SERVER|RELAY_SERVER|PUBLIC_KEY):[^\r\n]*=\s*([^;]+);', content)
+                matches = re.findall(r'(?m)^pub const (?:DEFAULT_RECEIVE_PASSWORD|SECONDARY_RECEIVE_PASSWORD|(?:LEGACY_)?(?:ID_SERVER|RELAY_SERVER|PUBLIC_KEY)):[^\r\n]*=\s*([^;]+);', content)
                 if any(value.strip() != '""' for value in matches):
                     raise ValueError('Public generated constant contains operational settings')
-                enc_matches = re.findall(r'(?m)^pub const (?:XOR_KEY|DEFAULT_RECEIVE_PASSWORD_ENC|SECONDARY_RECEIVE_PASSWORD_ENC|ID_SERVER_ENC|RELAY_SERVER_ENC|PUBLIC_KEY_ENC):[^\r\n]*=\s*([^;]+);', content)
+                enc_matches = re.findall(r'(?m)^pub const (?:XOR_KEY|DEFAULT_RECEIVE_PASSWORD_ENC|SECONDARY_RECEIVE_PASSWORD_ENC|(?:LEGACY_)?(?:ID_SERVER_ENC|RELAY_SERVER_ENC|PUBLIC_KEY_ENC)):[^\r\n]*=\s*([^;]+);', content)
                 if any(value.strip() != '&[]' for value in enc_matches):
                     raise ValueError('Public generated constant contains operational settings')
             if normalized.endswith('/assets/id_ed25519.pub') and data.strip():

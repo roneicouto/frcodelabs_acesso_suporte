@@ -60,9 +60,12 @@ compartilhado arbitrariamente: fixe o commit previsto pela nova base.
 
 ## Regras a verificar em cada atualização
 
-- Servidor `179.198.111.247:21116`, relay `179.198.111.247:21117` e chave pública
-  continuam incorporados, sem edição pela interface ou substituição pelo nome do EXE.
-- Full realiza e recebe usando IDs do servidor da empresa.
+- Os dois servidores autorizados e suas chaves continuam incorporados, sem edição pela interface ou substituição pelo nome do EXE.
+- Full recebe no principal e pode acessar os dois servidores autorizados
+  durante a migração. Preserve `prepare_connection`, as chaves/relays por
+  sessão, a consulta de presença por servidor e os IDs separados (`@novo`).
+  Não reintroduza `validate_peer` com bloqueio indiscriminado de outro servidor
+  nem alterne o servidor global ao mudar o seletor. Veja MIGRACAO-SERVIDORES.md.
 - QS impede conexão de saída e inversão de lados. No modo portátil, encerra
   a disponibilidade ao fechar o aplicativo.
 - Full e QS aceitam a senha padrão de recebimento definida pela marca e a senha
@@ -157,7 +160,7 @@ que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
 preservando a oferta de fontes e a configuração funcional dos instaladores.
 
-A versão de personalização, atualmente `1.0.19`, e a versão base RustDesk, hoje
+A versão de personalização, atualmente `1.0.20`, e a versão base RustDesk, hoje
 `1.5.0`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 
@@ -230,3 +233,10 @@ usa processo normal com pipes e registra falhas de inicialização. É necessár
 instalar a **1.0.7 manualmente uma vez** para corrigir o cliente de origem.
 O teste do helper deve usar `scripts/tests/launch-updater.dart`, a mesma função
 Dart chamada pelo produto, e encerrar o pai antes de aplicar o pacote isolado.
+
+
+Na migração 1.0.20, a sanitização também deve esvaziar ID/relay/chave pública
+de `legacy_server` e constantes `LEGACY_*`. Preserve o bloqueio de `.env` no
+Git/ZIP e os testes de `source_privacy.py`; não basta remover os dados do
+servidor principal. O agente deve pedir os dados autorizados de cada servidor,
+além da senha e do repositório próprios da nova empresa.

@@ -11,3 +11,6 @@ assets/id_ed25519
 assets/*private*
 .DS_Store
 **/key.properties
+.env
+.env.*
+!.env.example
