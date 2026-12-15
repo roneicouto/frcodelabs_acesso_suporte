@@ -16,5 +16,5 @@ if (-not (Test-Path "$env:ANDROID_NDK_HOME\build\cmake\android.toolchain.cmake")
 }
 Invoke-AndroidSetup 'cargo' @('+1.81.0', 'install', 'cargo-ndk', '--version', '3.1.2', '--locked')
 Invoke-AndroidSetup 'rustup' @('target', 'add', 'aarch64-linux-android', '--toolchain', '1.75.0')
-Invoke-AndroidSetup '.\.tools\vcpkg\vcpkg.exe' @('install', '--triplet', 'arm64-android', "--x-install-root=$TaskRoot\.tools\android-installed", "--x-manifest-root=$TaskRoot\config\android-vcpkg")
+Invoke-AndroidSetup '.\.tools\vcpkg\vcpkg.exe' @('install', '--triplet', 'arm64-android', "--vcpkg-root=$env:VCPKG_TOOL_ROOT", "--x-install-root=$TaskRoot\.tools\android-installed", "--x-manifest-root=$TaskRoot\config\android-vcpkg")
 Invoke-AndroidSetup 'python' @('scripts/prepare-sodium.py')

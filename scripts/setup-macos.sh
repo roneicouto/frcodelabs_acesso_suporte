@@ -8,7 +8,7 @@ xcodebuild -version >/dev/null || { echo 'Instale e abra o Xcode completo antes 
 if [[ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" == 1 ]]; then
   echo 'Abra um Terminal nativo, fora do Rosetta, e execute novamente.' >&2; exit 1
 fi
-brew install python cmake ninja pkg-config llvm nasm yasm autoconf autoconf-archive automake libtool cocoapods
+brew install python cmake ninja pkg-config llvm nasm yasm autoconf autoconf-archive automake libtool cocoapods gnu-sed
 mkdir -p .tools/downloads
 python3 scripts/bootstrap-source.py
 python3 -m venv .tools/python
@@ -21,11 +21,13 @@ if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
 fi
 export PATH="$CARGO_HOME/bin:$PATH"
 rustup toolchain install "$mac_rust" --profile minimal --component rustfmt
-flutter_version="$(python3 -c 'import json; print(json.load(open("config/source-lock.json"))["flutter"])')"
-if [[ ! -d .tools/flutter/.git ]]; then
-  git clone --depth 1 --branch "$flutter_version" https://github.com/flutter/flutter.git .tools/flutter
+flutter_version="$(python3 -c 'import json,platform; c=json.load(open("config/source-lock.json")); print(c.get("flutter_macos_arm64",c["flutter"]) if platform.machine()=="arm64" else c["flutter"])')"
+flutter_sdk=.tools/flutter
+[[ "$(uname -m)" != arm64 ]] || flutter_sdk=".tools/flutter-macos-arm64-$flutter_version"
+if [[ ! -d "$flutter_sdk/.git" ]]; then
+  git clone --depth 1 --branch "$flutter_version" https://github.com/flutter/flutter.git "$flutter_sdk"
 fi
-[[ "$(git -C .tools/flutter describe --tags --exact-match HEAD)" == "$flutter_version" ]] || { echo 'Private Flutter SDK version mismatch' >&2; exit 1; }
+[[ "$(git -C "$flutter_sdk" describe --tags --exact-match HEAD)" == "$flutter_version" ]] || { echo 'Private Flutter SDK version mismatch' >&2; exit 1; }
 vcpkg_commit="$(python3 -c 'import json; print(json.load(open("config/source-lock.json"))["vcpkg_commit"])')"
 if [[ ! -d .tools/vcpkg/.git ]]; then
   git clone https://github.com/microsoft/vcpkg.git .tools/vcpkg
@@ -43,8 +45,11 @@ python3 scripts/prepare-macos-tools.py
 [[ -x "$CARGO_HOME/bin/flutter_rust_bridge_codegen" ]] || cargo install flutter_rust_bridge_codegen --version "$(python3 -c 'import json; print(json.load(open("config/source-lock.json"))["bridge_codegen"])')" --features uuid --locked
 flutter config --enable-macos-desktop --no-analytics
 flutter precache --macos
-cp config/flutter-pubspec.lock upstream/flutter/pubspec.lock
-(cd upstream/flutter && flutter pub get)
+if ! grep -q 'dialogTheme: DialogThemeData(' upstream/flutter/lib/common.dart; then
+  cp config/flutter-pubspec.lock upstream/flutter/pubspec.lock
+fi
+python3 scripts/prepare-macos-source.py
+(cd upstream/flutter && flutter pub get --enforce-lockfile)
 export RUST_LOG=info
 (cd upstream && flutter_rust_bridge_codegen --rust-input src/flutter_ffi.rs --dart-output flutter/lib/generated_bridge.dart --c-output flutter/macos/Runner/bridge_generated.h --llvm-path "$LLVM_ROOT")
 echo 'Preparação concluída. Execute: bash scripts/build-macos.sh both'

@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from prepare import ROOT, SOURCE
+from prepare import ROOT, SOURCE, replace_once
 
 DEST = ROOT / '.tools/qs-x86/upstream'
 
@@ -61,9 +61,8 @@ def main():
     lib = DEST / 'src/lib.rs'
     write(lib, lib.read_text(encoding='utf-8') + '\n#[cfg(all(windows, target_arch = "x86", feature = "cf-qs", not(feature = "flutter")))]\npub mod cf_qs_x86;\n')
     main = DEST / 'src/main.rs'
-    text = main.read_text(encoding='utf-8').replace('fn main() {\n    #[cfg(all(windows, not(feature = "inline")))]',
-        'fn main() {\n    if cf_qs_x86::run_helper() { return; }\n    #[cfg(all(windows, not(feature = "inline")))]')
-    write(main, text)
+    replace_once(main, 'fn main() -> std::process::ExitCode {\n    #[cfg(windows)]',
+        'fn main() -> std::process::ExitCode {\n    if cf_qs_x86::run_helper() { return std::process::ExitCode::SUCCESS; }\n    #[cfg(windows)]')
     ui = DEST / 'src/ui.rs'
     text = ui.read_text(encoding='utf-8').replace('impl UI {', '''impl UI {
     fn cf_qs_status(&self) -> String { crate::cf_qs_x86::status() }
@@ -95,7 +94,7 @@ def main():
         '        crate::ui_interface::start_option_status_sync();\n        std::thread::spawn(move || check_zombie());', 1)
     write(ui, text)
     html = (ROOT / 'scripts/windows-x86/index.html').read_text(encoding='utf-8')
-    replacements = {'__PRODUCT__': config['product'], '__COMPANY__': config['company'], '__VERSION__': config['version'],
+    replacements = {'__PRODUCT__': config['product'], '__COMPANY__': config['company'], '__VERSION__': config['version'], '__BASE__': config['upstream_tag'],
         '__LOGO__': base64.b64encode((ROOT / 'branding/cf-link-symbol.png').read_bytes()).decode(),
         '__LICENSE__': (ROOT / 'LICENCE').read_text(encoding='utf-8').replace('&', '&amp;').replace('<', '&lt;'),
         '__NOTICE__': (ROOT / 'docs/NOTICE.txt').read_text(encoding='utf-8').replace('&', '&amp;').replace('<', '&lt;')}

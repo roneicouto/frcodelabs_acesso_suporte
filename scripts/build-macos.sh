@@ -9,10 +9,11 @@ task_root="$(cd "$(dirname "$0")/.." && pwd)"
 build_profile="${1:-both}"
 case "$build_profile" in full|qs|both) ;; *) echo 'Expected full, qs or both' >&2; exit 1 ;; esac
 cd "$task_root"
-[[ -x .tools/python/bin/python3 && -x .tools/flutter/bin/flutter ]] || { echo 'Execute primeiro: bash scripts/setup-macos.sh' >&2; exit 1; }
 source scripts/env-macos.sh
+[[ -x .tools/python/bin/python3 && -x "$CFLINK_FLUTTER_SDK/bin/flutter" ]] || { echo 'Execute primeiro: bash scripts/setup-macos.sh' >&2; exit 1; }
 python3 scripts/prepare.py
 python3 scripts/prepare-sodium.py
+python3 scripts/prepare-macos-source.py
 mac_arch="$(uname -m)"
 app_version="$(python3 -c 'import json; print(json.load(open("config/client.json"))["version"])')"
 base_full_name="$(python3 -c 'import json; print(json.load(open("config/client.json"))["full_app_name"])')"

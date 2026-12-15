@@ -5,6 +5,54 @@ distintas. O CF Link incorpora modificações de marca, tema, servidor e permiss
 uma atualização automática do cliente original não reaplica essas modificações.
 Por isso, `allow-auto-update` fica desabilitado no cliente personalizado.
 
+## Base preparada em 1.0.21
+
+A base está fixada em [RustDesk 1.5.5](https://github.com/rustdesk/rustdesk/releases/tag/1.5.5),
+commit `c8fcee54fa301850cbe22190e0c2dc38ba4f67bf`, com `hbb_common`
+`4aa4ed26519b15ede45ca3fa5b955c687b4cd3ae`. Preserve as correções upstream de
+autenticação do IPC do serviço portátil (`src/server/portable_service.rs` e
+`src/ipc.rs`) ao reaplicar a personalização.
+
+A função de entrada Sciter em 1.5.5 retorna `std::process::ExitCode`.
+O hook `cf_qs_x86::run_helper()` deve rodar antes do controle de serviço;
+valide o helper real com `scripts/tests/verify-update-windows-x86.ps1`.
+Não aceite uma substituição silenciosa sem encontrar o ponto de entrada.
+
+Windows mantém Rust 1.75.0 e Flutter 3.24.5. As bibliotecas x64 ficam em
+`.tools/windows-x64-installed`, acessíveis pelo shim `.tools/windows-x64-vcpkg`;
+o executável vcpkg permanece em `.tools/vcpkg`. O QS x86 conserva sua instalação
+separada em `.tools/vcpkg/installed`. Não execute os dois manifests no mesmo
+diretório de instalação: o vcpkg pode remover os pacotes da outra arquitetura.
+
+No macOS Apple Silicon, o upstream usa Flutter 3.44.9 e seus patches oficiais
+de fontes e lockfile. Os scripts aplicam esses ajustes somente no Mac ARM64;
+Windows e Mac Intel continuam com Flutter 3.24.5. Não copie o lockfile já
+adaptado para 3.44 sobre `config/flutter-pubspec.lock`, que é a base 3.24.
+Veja [MACBOOK.md](MACBOOK.md). A compilação e o teste real no Mac continuam necessários.
+
+Não publique uma release apenas por atualizar a base. Preserve os DMGs antigos
+com sua versão real até receber os novos pacotes compilados no Mac.
+
+### Arquivos e fluxos afetados nesta atualização
+
+- `config/source-lock.json` e `config/client.json`: ativam a base 1.5.5 e o
+  domínio do principal, necessários à atualização solicitada. O tráfego de
+  registro/relay passa a resolver esse domínio; o legado continua no Full.
+- `scripts/prepare-windows-x86.py` → `src/main.rs` Sciter: adapta o helper de
+  atualização à entrada que agora retorna `ExitCode`. Sem isso, atualizar e
+  reiniciar não chama o helper. O hook usa verificação explícita do trecho.
+- `scripts/prepare.py` → `libs/portable/build.rs`: fixa nos wrappers a versão
+  CF Link, inclusive os campos numéricos das propriedades Windows, evitando
+  apresentar a versão upstream como versão do produto personalizado.
+- `scripts/env.ps1`, setup e build x86: separam as bibliotecas x64/x86 para
+  preservar ambos os builds; isso altera o ambiente de compilação.
+- Scripts macOS e `common.dart`/lockfile adaptados no Mac ARM64: acompanham o
+  SDK exigido pelo upstream. A validação em macOS continua pendente.
+
+A troca da base também incorpora os demais caminhos nativos upstream.
+Conexão real, captura/controle, clipboard, elevação e serviços precisam do
+piloto descrito em `VALIDACAO-WINDOWS.md`; os testes locais não substituem esse atendimento.
+
 ## Procedimento
 
 1. Escolha uma release estável no [repositório oficial](https://github.com/rustdesk/rustdesk/releases)
@@ -48,7 +96,7 @@ Por isso, `allow-auto-update` fica desabilitado no cliente personalizado.
 | `scripts/cf_service*.dart`, `scripts/cf_service_windows.ps1` | Serviço do Full instalado no Windows, reparo nativo e proteção contra ciclos; QS/portátil excluídos |
 | Futuro módulo/helper de atualização macOS | Após implementado, revisar integração, identidade/assinatura, destino do bundle, backup e recuperação; especificação em `docs/MACBOOK.md` |
 | `scripts/prepare-sodium.py`, `vendor/libsodium-sys` | Se a nova base ainda precisa do patch e usa a mesma versão da dependência |
-| `scripts/verify-windows.py` | Versão base esperada, hoje `1.5.0` |
+| `scripts/verify-windows.py` | Versão base lida de `config/client.json`, hoje `1.5.5` |
 | `scripts/build-windows-x86.ps1`, `scripts/prepare-windows-x86.py`, `config/windows-x86*` | QS Sciter i686 separado: revisão/ABI do Sciter, runtime com hash, codecs/criptografia x86, Rust e alvo Windows 7 SP1 |
 | `scripts/cf_qs_x86.rs`, `scripts/windows-x86/index.html` | Interface e atualizador nativo x86, asset próprio e confirmação/backup; alterações Flutter não são automaticamente portadas |
 | `docs/NOTICE.txt`, `README.md`, guias e manifesto | Versões, atribuições e resultados realmente obtidos |
@@ -160,8 +208,8 @@ que serão omitidos da publicação e nunca solicitar a chave privada. Siga a
 [revisão obrigatória de publicação](PERSONALIZAR-OUTRA-EMPRESA.md#13-impedir-dados-operacionais-no-repositório-público),
 preservando a oferta de fontes e a configuração funcional dos instaladores.
 
-A versão de personalização, atualmente `1.0.20`, e a versão base RustDesk, hoje
-`1.5.0`, são números independentes. Um ajuste de interface pode incrementar
+A versão de personalização, atualmente `1.0.21`, e a versão base RustDesk, hoje
+`1.5.5`, são números independentes. Um ajuste de interface pode incrementar
 somente a versão de personalização. Uma mudança de base exige o processo acima.
 
 No Windows, desde a 1.0.5 o cliente pode baixar, verificar e aplicar a atualização

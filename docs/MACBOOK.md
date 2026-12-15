@@ -73,13 +73,25 @@ solicite os dados autorizados ao responsável, sem pedir a chave privada.
 Depois execute os mesmos dois scripts. Não transfira a pasta
 `.tools` do Windows: as ferramentas e bibliotecas são específicas de cada sistema.
 
-O setup instala dependências de compilação pelo Homebrew. Mantém Flutter 3.24.5,
+O setup instala dependências de compilação pelo Homebrew. Mantém Flutter 3.44.9 no Apple Silicon e 3.24.5 no Intel,
 Rust 1.81.0, o bridge e o vcpkg fixado dentro de `.tools`, sem substituir os SDKs
 Flutter/Rust de outros projetos nem alterar seu perfil do shell. O código RustDesk
 é obtido pelo commit fixado em `config/source-lock.json`, com verificação do
 submódulo. A configuração e a chave pública são incorporadas à compilação.
 
-As dependências Dart começam com o lockfile do piloto. As bibliotecas nativas
+A base atual é RustDesk 1.5.5 (CF Link 1.0.21). No Apple Silicon, o SDK fica em
+`.tools/flutter-macos-arm64-3.44.9`; o setup instala GNU sed e aplica o script
+oficial `.github/patches/apply_flutter_3.44_source_patches.sh`, incluindo o delta
+do lockfile, antes de resolver as dependências com `--enforce-lockfile` e gerar
+novamente o bridge. O build reaplica a verificação de forma idempotente.
+Os antigos patches privados do SDK 3.24 não são aplicados ao SDK 3.44.
+
+Em um Mac já preparado na base antiga, rode `bash scripts/setup-macos.sh`
+novamente antes de `bash scripts/build-macos.sh both`. Não copie caches ou
+bridges gerados no Windows; cada SDK precisa gerar seus próprios arquivos.
+Os DMGs antigos 1.0.2 não passam a ser 1.0.21 por essa alteração dos fontes.
+
+As dependências Dart começam com o lockfile fixado no projeto. As bibliotecas nativas
 usam os codecs de software, como nos pacotes Windows/Android preparados.
 Cada perfil é compilado separadamente para impedir mistura entre Full e QS.
 

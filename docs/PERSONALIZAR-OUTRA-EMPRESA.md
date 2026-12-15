@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.20 e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.21, baseado no RustDesk 1.5.5, e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -127,6 +127,13 @@ migração e solicite ID/relay/chave pública de cada destino autorizado. Não
 copie o legado CF por suposição. A marca nova com um único servidor deve
 omitir esse bloco; clientes CF existentes exigem planejamento antes de removê-lo.
 Arquivos `.env` operacionais são locais e nunca devem ser publicados.
+
+A marca pode usar um domínio próprio como ID/relay. Se já houver migração e
+for apenas uma troca de endereço do principal, `configure-server-migration.py
+--update-primary` importa os endereços locais sem alterar o antigo ou a chave.
+Explique que o domínio também é um dado operacional a sanitizar nos fontes
+públicos. Veja [Migração de servidores](MIGRACAO-SERVIDORES.md) para configuração,
+recompilação e condições de uma futura troca de VPS pelo DNS.
 
 Preserve as regras implementadas em `scripts/cf_link.rs` e nos hooks de preparação:
 

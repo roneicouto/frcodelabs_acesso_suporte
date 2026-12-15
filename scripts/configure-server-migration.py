@@ -45,7 +45,7 @@ def read_settings(path):
             'public_key': fields['chave_publica']}
 
 
-def configure(root, env_file):
+def configure(root, env_file, update_primary=False):
     new = read_settings(env_file)
     path = root / 'config/client.json'
     config = json.loads(path.read_text(encoding='utf-8'))
@@ -54,7 +54,12 @@ def configure(root, env_file):
     if config.get('legacy_server'):
         if (config['id_server'] != new['id_server'] or config['relay_server'] != new['relay_server']
                 or previous_key != new['public_key']):
-            raise ValueError('Já existe uma migração configurada; revise-a antes de importar outro servidor')
+            if not update_primary:
+                raise ValueError('Já existe uma migração configurada; revise-a antes de importar outro servidor')
+            if previous_key != new['public_key']:
+                raise ValueError('A troca de endereço do principal deve preservar sua chave pública')
+            config.update({k: new[k] for k in ('id_server', 'relay_server')})
+            path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         return
     if config['id_server'] == new['id_server']:
         raise ValueError('O servidor novo precisa ser diferente do antigo')
@@ -68,5 +73,7 @@ def configure(root, env_file):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--env-file', type=Path, default=ROOT / '.env.servidor_novo')
-    configure(ROOT, parser.parse_args().env_file)
+    parser.add_argument('--update-primary', action='store_true', help='Trocar somente os endereços do principal, preservando chave e servidor antigo')
+    args = parser.parse_args()
+    configure(ROOT, args.env_file, update_primary=args.update_primary)
     print('Servidor novo configurado como principal; antigo preservado somente para acessos do Full.')

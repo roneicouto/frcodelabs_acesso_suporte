@@ -30,7 +30,9 @@ def inspect_profile(profile):
     assert disabled == 0, disabled  # Both Windows profiles support installation.
     result = subprocess.run([str(folder / f"{expected}.exe"), "--version"], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "1.5.0", result.stdout
+    import json
+    expected_base = json.loads((ROOT / 'config/client.json').read_text(encoding='utf-8'))['upstream_tag']
+    assert result.stdout.strip() == expected_base, result.stdout
     print(f"{profile}: DLL loads; name={name.value}; installation_disabled={disabled}; base={result.stdout.strip()}")
 
 

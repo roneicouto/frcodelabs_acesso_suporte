@@ -10,7 +10,8 @@ function Invoke-SetupStep([string]$Executable, [string[]]$Arguments) {
 }
 New-Item -ItemType Directory -Force .tools | Out-Null
 if (-not (Test-Path upstream\Cargo.toml)) {
-    Invoke-SetupStep 'git' @('clone', '--depth', '1', '--branch', '1.5.0', '--recurse-submodules', '--shallow-submodules', 'https://github.com/rustdesk/rustdesk.git', 'upstream')
+    $SourceLock = Get-Content config\source-lock.json -Raw | ConvertFrom-Json
+    Invoke-SetupStep 'git' @('clone', '--depth', '1', '--branch', $SourceLock.tag, '--recurse-submodules', '--shallow-submodules', 'https://github.com/rustdesk/rustdesk.git', 'upstream')
 }
 if (-not (Test-Path .tools\cargo\bin\rustup.exe)) {
     Invoke-WebRequest https://win.rustup.rs/x86_64 -OutFile .tools\rustup-init.exe
@@ -73,7 +74,7 @@ Invoke-SetupStep 'python' @('scripts/prepare.py')
 Invoke-SetupStep 'python' @('scripts/export-icons.py')
 Invoke-SetupStep 'python' @('scripts/prepare-tools.py')
 Invoke-SetupStep 'flutter' @('precache', '--windows')
-# Match the engine used by RustDesk 1.5.0 on Windows x64.
+# Match the engine pinned for the selected RustDesk release on Windows x64.
 if (-not (Test-Path .tools\custom-engine.ready)) {
     Invoke-WebRequest https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile .tools\windows-x64-release.zip
     $SourceLock = Get-Content config\source-lock.json -Raw | ConvertFrom-Json
@@ -84,7 +85,7 @@ if (-not (Test-Path .tools\custom-engine.ready)) {
     Copy-Item -Path .tools\windows-x64-release\* -Destination .tools\flutter\bin\cache\artifacts\engine\windows-x64-release -Recurse -Force
     New-Item -ItemType File .tools\custom-engine.ready | Out-Null
 }
-Invoke-SetupStep '.\.tools\vcpkg\vcpkg.exe' @('install', '--triplet', 'x64-windows-static', "--x-install-root=$env:VCPKG_ROOT\installed", "--x-manifest-root=$TaskRoot\upstream")
+Invoke-SetupStep '.\.tools\vcpkg\vcpkg.exe' @('install', '--triplet', 'x64-windows-static', '--host-triplet', 'x64-windows-static', "--vcpkg-root=$env:VCPKG_TOOL_ROOT", "--x-install-root=$env:VCPKG_INSTALLED_ROOT", "--x-manifest-root=$TaskRoot\upstream")
 Copy-Item -LiteralPath config\flutter-pubspec.lock -Destination upstream\flutter\pubspec.lock -Force
 Push-Location upstream\flutter
 try { Invoke-SetupStep 'flutter' @('pub', 'get') }

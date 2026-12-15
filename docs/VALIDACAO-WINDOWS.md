@@ -1,5 +1,25 @@
 # Validação do piloto Windows
 
+Na versão 1.0.21, a base mudou para RustDesk 1.5.5. Repita o roteiro com os
+três pacotes novos: Full x64, QS x64 e QS x86. Verifique conexão direta e via
+relay, aprovação/senhas, clipboard, elevação e QS portátil/instalado, além das
+conexões simultâneas aos dois servidores pelo Full. A correção upstream da
+autenticação do IPC do serviço portátil deve ser preservada. Testes de
+compilação/fixtures não comprovam o funcionamento real desses cenários.
+Windows 7 SP1 32 bits continua pendente do piloto na máquina do responsável.
+
+Verificação local de 15/12/2026, versão 1.0.21: nove testes nativos de política
+(Full/QS), seis testes upstream do serviço portátil, treze testes Flutter e
+dez testes Python passaram. Também passaram os cenários simulados de serviço
+e interface Sciter, os smoke checks de versão/arquitetura, a abertura do
+instalador Full e o helper real x86 com fixtures (substituição/reabertura,
+backup e rejeição de hash/arquitetura incorretos).
+
+As DLLs finais Full/QS foram consultadas pelo bridge e confirmaram o domínio
+incorporado e a separação dos perfis. DNS e TCP ID/relay foram verificados.
+Os fontes sanitizados e o staging completo foram verificados sem publicação.
+Não foi executada uma sessão real entre dois computadores nessa validação.
+
 Para a migração 1.0.20, siga [Migração de servidores](MIGRACAO-SERVIDORES.md):
 principal novo no QS, seletor Novo/Antigo no Full, chaves/relays e históricos
 separados. Os DMGs existentes 1.0.2 permanecem antigos até recompilar no Mac.

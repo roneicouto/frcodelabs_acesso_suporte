@@ -1,7 +1,7 @@
 # CF Link QS para Windows 32 bits
 
 O QS x86 é um pacote adicional baseado em Sciter, na mesma origem RustDesk
-1.5.0. O Full x64 e o QS x64 continuam sendo gerados pelo script existente.
+1.5.5. O Full x64 e o QS x64 continuam sendo gerados pelo script existente.
 O novo script não converte nem sobrescreve os pacotes x64.
 
 ## Compilar

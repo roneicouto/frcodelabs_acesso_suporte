@@ -15,7 +15,7 @@ Invoke-X86Step 'python' @('scripts/prepare.py')
 Invoke-X86Step 'python' @('scripts/export-icons.py')
 Invoke-X86Step 'rustup' @('target', 'add', $X86Config.target, '--toolchain', $X86Config.rust)
 if (-not $SkipDependencies) {
-    Invoke-X86Step "$env:VCPKG_ROOT\vcpkg.exe" @('install', '--triplet', 'x86-windows-static', "--x-install-root=$env:VCPKG_ROOT\installed", "--x-manifest-root=$TaskRoot\config\windows-x86-vcpkg")
+    Invoke-X86Step "$env:VCPKG_TOOL_ROOT\vcpkg.exe" @('install', '--triplet', 'x86-windows-static', "--vcpkg-root=$env:VCPKG_TOOL_ROOT", "--x-install-root=$env:VCPKG_TOOL_ROOT\installed", "--x-manifest-root=$TaskRoot\config\windows-x86-vcpkg")
 }
 Invoke-X86Step 'python' @('scripts/prepare-windows-x86.py')
 $X86Source = Join-Path $TaskRoot '.tools\qs-x86\upstream'
@@ -28,13 +28,15 @@ if (-not (Test-Path -LiteralPath $SciterDll)) {
 if ((Get-FileHash -LiteralPath $SciterDll -Algorithm SHA256).Hash.ToLowerInvariant() -ne $X86Config.sciter_dll_sha256) { throw 'Sciter x86 runtime hash mismatch' }
 # Scope unstable thiscall support to this child build; the existing x64 build stays stable.
 $X86Environment = @{}
-foreach ($Key in @('RUSTUP_TOOLCHAIN','RUSTC_BOOTSTRAP','CARGO_TARGET_DIR','VCPKG_DEFAULT_TRIPLET','CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS','PYTHONUTF8','SODIUM_LIB_DIR_i686_pc_windows_msvc')) {
+foreach ($Key in @('RUSTUP_TOOLCHAIN','RUSTC_BOOTSTRAP','CARGO_TARGET_DIR','VCPKG_ROOT','VCPKG_INSTALLED_ROOT','VCPKG_DEFAULT_TRIPLET','CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS','PYTHONUTF8','SODIUM_LIB_DIR_i686_pc_windows_msvc')) {
     $X86Environment[$Key] = [Environment]::GetEnvironmentVariable($Key, 'Process')
 }
 $env:RUSTUP_TOOLCHAIN = $X86Config.rust
 $env:RUSTC_BOOTSTRAP = '1'
 $env:CARGO_TARGET_DIR = Join-Path $TaskRoot '.tools\qs-x86\target'
 $env:VCPKG_DEFAULT_TRIPLET = 'x86-windows-static'
+$env:VCPKG_ROOT = $env:VCPKG_TOOL_ROOT
+$env:VCPKG_INSTALLED_ROOT = Join-Path $env:VCPKG_TOOL_ROOT 'installed'
 $env:SODIUM_LIB_DIR_i686_pc_windows_msvc = Join-Path $env:VCPKG_ROOT 'installed\x86-windows-static\lib'
 $env:CARGO_TARGET_I686_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static -C link-arg=/SUBSYSTEM:WINDOWS,6.01'
 Push-Location $X86Source

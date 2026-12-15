@@ -4,6 +4,34 @@ O servidor novo é o principal para registro e recebimento em todos os pacotes
 recompilados. O QS registra somente nele e continua somente recebendo conexões.
 O Full pode manter sessões de saída nos dois servidores ao mesmo tempo.
 
+## Usar um domínio no servidor principal
+
+Desde a preparação 1.0.21, o principal pode usar o domínio definido no arquivo
+privado `.env.servidor_novo`, em `servidor_id` e `servidor_relay`. Informe só
+o host (ou host:porta), sem `https://`; as portas padrão continuam 21116 e
+21117. Para substituir somente os endereços de uma migração já configurada:
+
+```powershell
+python scripts/configure-server-migration.py --update-primary
+```
+
+Esse modo preserva `legacy_server`, a senha e a chave do principal. Recusa uma
+chave pública diferente, para impedir que uma troca de endereço altere também
+a identidade do servidor. Depois execute a preparação e recompile os três
+pacotes Windows. Os aplicativos antigos ainda usam o endereço incorporado
+quando foram compilados; mudar o `.env` não os atualiza.
+
+Após distribuir os pacotes com domínio, uma futura troca de VPS pode usar o
+mesmo domínio, portas e par de chaves do servidor. Preserve também os dados do
+servidor, atualize o DNS e aguarde a propagação; novas conexões ou o reinício
+do cliente/serviço passam a usar o destino resolvido. Alterar a chave exige
+atualizar a configuração dos clientes. DNS não transfere chaves ou dados.
+Se houver um proxy HTTP/CDN, ele não substitui o acesso TCP/UDP do RustDesk:
+o registro deve permitir acesso direto às portas necessárias.
+
+Não coloque o domínio operacional ou suas chaves nos textos públicos. Os
+fontes publicados continuam sanitizados por `scripts/source_privacy.py`.
+
 ## Usar o Full durante a transição
 
 Na área de acesso remoto, escolha **Servidor do cliente: Novo ou Antigo** e

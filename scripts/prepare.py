@@ -3,12 +3,13 @@ import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "upstream"
+SOURCE = Path(os.environ.get('CFLINK_SOURCE_ROOT', ROOT / 'upstream')).resolve()
 
 
 def replace_once(path, old, new):
@@ -455,6 +456,22 @@ def main():
     portable = SOURCE / "libs/portable/Cargo.toml"
     replace_once(portable, 'ProductName = "RustDesk"', 'ProductName = "FR CODE LABS"')
     replace_once(portable, 'FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "FR CODE LABS - Suporte remoto"')
+    wrapper_build = SOURCE / 'libs/portable/build.rs'
+    wrapper_text = re.sub(r'        // CF Link package version\.\n.*?        // End CF Link package version\.\n', '',
+                          wrapper_build.read_text(encoding='utf-8'), flags=re.S)
+    anchor = '        match res.compile() {'
+    if wrapper_text.count(anchor) != 1:
+        raise RuntimeError('Unexpected portable Windows resource hook')
+    numeric_version = sum(int(part) << shift for part, shift in zip(config['version'].split('.'), [48, 32, 16]))
+    version_hook = f'''        // CF Link package version.
+        res.set("FileVersion", {json.dumps(config['version'])});
+        res.set("ProductVersion", {json.dumps(config['version'])});
+        res.set("CompanyName", {json.dumps(config['company'], ensure_ascii=False)});
+        res.set_version_info(winres::VersionInfo::FILEVERSION, {numeric_version});
+        res.set_version_info(winres::VersionInfo::PRODUCTVERSION, {numeric_version});
+        // End CF Link package version.
+'''
+    write_if_changed(wrapper_build, wrapper_text.replace(anchor, version_hook + anchor, 1))
     replace_once(SOURCE / "libs/portable/src/ui.rs", 'const BG_COLOR: [u8; 3] = [90, 90, 120];', 'const BG_COLOR: [u8; 3] = [249, 250, 251];')
     for asset in ["icon.png", "logo.png", "logo_light.png", "logo_dark.png"]:
         shutil.copyfile(ROOT / "branding/cf-link-symbol.png", SOURCE / "flutter/assets" / asset)

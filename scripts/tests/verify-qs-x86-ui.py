@@ -83,7 +83,7 @@ def verify(args, windows_startup, installed=False):
         mock = mock.replace('installed:false,service_running:false', 'installed:true,service_running:true')
     html = html.replace('include "common.tis";', mock).replace('</script>', (INSTALLED_TEST if installed else TEST)+'\n</script>')
     for name, value in [('LOGO', ''), ('PRODUCT', 'Offline fixture'), ('COMPANY', 'Test'),
-                        ('VERSION', 'test'), ('NOTICE', 'Test notice'), ('LICENSE', 'Test license')]:
+                        ('VERSION', 'test'), ('BASE', 'test'), ('NOTICE', 'Test notice'), ('LICENSE', 'Test license')]:
         html = html.replace('__'+name+'__', value)
     with tempfile.TemporaryDirectory(prefix='cf-qs-ui-') as folder:
         path = Path(folder)/'index.html'

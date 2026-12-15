@@ -17,7 +17,14 @@ if (Test-Path -LiteralPath "$TaskRoot\.tools\python-win\python.exe") {
 }
 $env:CARGO_HOME = Join-Path $TaskRoot '.tools\cargo'
 $env:RUSTUP_HOME = Join-Path $TaskRoot '.tools\rustup'
-$env:VCPKG_ROOT = Join-Path $TaskRoot '.tools\vcpkg'
+$env:VCPKG_TOOL_ROOT = Join-Path $TaskRoot '.tools\vcpkg'
+$env:VCPKG_INSTALLED_ROOT = Join-Path $TaskRoot '.tools\windows-x64-installed'
+$env:VCPKG_ROOT = Join-Path $TaskRoot '.tools\windows-x64-vcpkg'
+New-Item -ItemType Directory -Force $env:VCPKG_INSTALLED_ROOT, $env:VCPKG_ROOT | Out-Null
+if (-not (Test-Path -LiteralPath "$env:VCPKG_ROOT\installed")) {
+    # magnum-opus/hwcodec resolve VCPKG_ROOT/installed directly.
+    New-Item -ItemType Junction -Path "$env:VCPKG_ROOT\installed" -Target $env:VCPKG_INSTALLED_ROOT | Out-Null
+}
 $env:VCPKG_DOWNLOADS = Join-Path $TaskRoot '.tools\downloads'
 $env:VCPKG_DEFAULT_TRIPLET = 'x64-windows-static'
 $env:PATH = "$TaskRoot\.tools\cargo\bin;$TaskRoot\.tools\flutter\bin;$env:PATH"

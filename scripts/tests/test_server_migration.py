@@ -46,6 +46,21 @@ class ServerMigrationTests(unittest.TestCase):
             self.assertIn(new_key, replacements)
             public = json.loads(public_source_bytes('cf-link/config/client.json', path.read_bytes(), [config['default_receive_password']], replacements))
             self.assertTrue(all(value == '' for value in public['legacy_server'].values()))
+            env.write_text(f'servidor_id=support.example.invalid\nservidor_relay=support.example.invalid\nchave_publica={new_key}\n')
+            with self.assertRaises(ValueError):
+                migration.configure(root, env)
+            migration.configure(root, env, update_primary=True)
+            updated = json.loads(path.read_text())
+            self.assertEqual(updated['legacy_server'], result['legacy_server'])
+            self.assertEqual(updated['id_server'], 'support.example.invalid:21116')
+            self.assertEqual(updated['relay_server'], 'support.example.invalid:21117')
+            self.assertEqual(key.read_text().strip(), new_key)
+            self.assertEqual(updated['default_receive_password'], config['default_receive_password'])
+            before = path.read_bytes()
+            env.write_text(f'servidor_id=other.example.invalid\nservidor_relay=other.example.invalid\nchave_publica={old_key}\n')
+            with self.assertRaises(ValueError):
+                migration.configure(root, env, update_primary=True)
+            self.assertEqual(path.read_bytes(), before)
 
     def test_invalid_endpoints_cannot_add_untrusted_parts(self):
         for value in ['https://server.invalid', 'user:pass@server.invalid', 'host.invalid/path', 'host.invalid?key=x', 'bad host.invalid', 'host.invalid:99999']:
