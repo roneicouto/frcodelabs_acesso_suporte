@@ -51,6 +51,14 @@ class ReleaseCompletenessTests(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, 'Incorrect Windows architecture: CFLink-Windows-QS-x86.exe'):
                     release.main()
 
+    def test_binaries_and_sources_without_bundle_verification_cannot_be_released(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.make_project(root)
+            with patch.object(release, 'ROOT', root), patch.object(sys, 'argv', ['prepare-release.py', '--check-only']):
+                with self.assertRaisesRegex(ValueError, 'bundle verification manifest'):
+                    release.main()
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -22,7 +22,7 @@ def main():
     if (SOURCE / '.git').exists():
         paths = subprocess.check_output(['git', 'ls-files', '--recurse-submodules', '-z'], cwd=SOURCE).decode().split('\0')
         files = {SOURCE / p for p in paths if p}
-        for pattern in ['src/cf_link*.rs', 'src/cf_qs_startup.rs', 'src/cf_qs_tray.rs', 'src/version.rs', 'libs/portable/src/cf_installer.rs', 'libs/scrap/generated/*']:
+        for pattern in ['src/cf_link*.rs', 'src/cf_qs_startup.rs', 'src/cf_qs_tray.rs', 'src/platform/windows/cf_install_copy.rs', 'src/version.rs', 'libs/portable/src/cf_installer.rs', 'libs/portable/src/cf_extraction_tests.rs', 'libs/scrap/generated/*']:
             files.update(SOURCE.glob(pattern))
     else:
         files = {p for p in SOURCE.rglob('*') if p.is_file() and not any(part in {'.git', 'target', 'build', '.dart_tool', '.symlinks'} for part in p.relative_to(SOURCE).parts)}

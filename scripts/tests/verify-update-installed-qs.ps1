@@ -18,6 +18,11 @@ public class InstalledQsFixture {
             string folder = Path.Combine(Path.GetDirectoryName(target), "data", "flutter_assets", "assets");
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder,"cf_legal.json"), "{\"version\":\"9.9.9\"}");
+            Func<string,string> sha = path => BitConverter.ToString(System.Security.Cryptography.SHA256.Create().ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
+            string legal = Path.Combine(folder,"cf_legal.json");
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(target),"cf_bundle_manifest.json"),
+                "{\"format\":1,\"version\":\"9.9.9\",\"profile\":\"qs\",\"files\":{\"CFLinkQS.exe\":\"" + sha(target) +
+                "\",\"data/flutter_assets/assets/cf_legal.json\":\"" + sha(legal) + "\"}}");
             File.WriteAllText(target + ".updated", "bundle installer used");
         } else { File.WriteAllText(target + ".opened", "opened"); }
     }

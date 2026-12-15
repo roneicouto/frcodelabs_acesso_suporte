@@ -52,6 +52,7 @@ try {
     Copy-Item -LiteralPath "$TaskRoot\docs\NOTICE.txt" -Destination "$Bundle\NOTICE.txt" -Force
     Copy-Item -LiteralPath "$TaskRoot\docs\SCITER-LICENSE.htm" -Destination "$Bundle\SCITER-LICENSE.htm" -Force
     Copy-Item -LiteralPath "$TaskRoot\config\windows-x86.json" -Destination "$Bundle\BUILD-x86.json" -Force
+    Invoke-X86Step 'python' @("$TaskRoot/scripts/stamp-windows-bundle.py", 'qs-x86')
     Invoke-X86Step 'python' @('libs/portable/generate.py', '-f', $Bundle, '-o', 'libs/portable', '-e', "$Bundle\$($ClientConfig.qs_app_name).exe", '-l', '6', '-t', $X86Config.target)
     $Package = Join-Path $TaskRoot "dist\windows\$($ClientConfig.qs_app_name)-$($ClientConfig.version)-x86.exe"
     $StablePackage = Join-Path $TaskRoot "dist\windows\$($ClientConfig.full_app_name)-Windows-QS-x86.exe"

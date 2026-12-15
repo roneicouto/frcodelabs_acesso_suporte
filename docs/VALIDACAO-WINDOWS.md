@@ -1,5 +1,14 @@
 # Validação do piloto Windows
 
+Para 1.0.22, siga também [Validar atualização Windows](VALIDAR-ATUALIZACAO-WINDOWS.md).
+Os testes locais passaram com DLL bloqueada, versão nova acompanhada de DLL
+antiga, extração bloqueada e nova tentativa após liberar o arquivo. Foram
+executados doze testes Rust direcionados e onze Python, além das verificações
+PowerShell de integridade e atualização e dos testes dos pacotes finais.
+As auditorias dos três bundles 1.0.22 e das DLLs Full/QS passaram. Instalação
+real com UAC, atualização ponta a ponta e atendimento entre dois computadores
+continuam exigindo o piloto; não confundir fixtures com esse resultado.
+
 Na versão 1.0.21, a base mudou para RustDesk 1.5.5. Repita o roteiro com os
 três pacotes novos: Full x64, QS x64 e QS x86. Verifique conexão direta e via
 relay, aprovação/senhas, clipboard, elevação e QS portátil/instalado, além das

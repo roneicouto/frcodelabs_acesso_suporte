@@ -1,8 +1,14 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.21, baseado no RustDesk 1.5.5, e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.22, baseado no RustDesk 1.5.5, e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
+
+Preserve também o manifesto SHA-256 de cada bundle, a verificação da extração
+e a instalação que publica os metadados por último. Gere novamente os manifestos
+depois de qualquer alteração de nome, ícone ou arquivo; não reaproveite o manifesto
+da CF Tecnologia. Ajuste os nomes de executáveis no helper de atualização/auditoria
+ao trocar a marca. Veja [Validar atualização Windows](VALIDAR-ATUALIZACAO-WINDOWS.md).
 
 O caminho mais rápido é manter os nomes técnicos dos arquivos e substituir
 seu conteúdo visual. **Editar somente `config/client.json` não é suficiente:**

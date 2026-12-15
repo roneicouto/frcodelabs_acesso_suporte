@@ -7,6 +7,7 @@ import struct
 from pathlib import Path
 
 from source_privacy import connection_replacements, verify_public_zip
+from bundle_integrity import verify_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,6 +57,9 @@ def main():
         entries.append({'name': name, 'original_file': source, 'version': package_version,
                         'platform': platform, 'profile': profile, 'architecture': architecture,
                         'bytes': path.stat().st_size, 'sha256': sha256(path)})
+    for variant, profile, architecture in [('full', 'full', 'x64'), ('qs', 'qs', 'x64'), ('qs-x86', 'qs', 'x86')]:
+        verify_bundle(ROOT / 'dist/windows' / variant, version, profile, architecture,
+                      config.get(profile + '_app_name', 'CFLink' if profile == 'full' else 'CFLinkQS') + '.exe')
     if args.check_only:
         print('Complete release verified: Full x64, QS x64, QS x86, macOS and sanitized sources.')
         return

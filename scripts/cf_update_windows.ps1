@@ -1,14 +1,43 @@
-param([Parameter(Mandatory=$true)][string]$Plan)
+[CmdletBinding(DefaultParameterSetName='Update')]
+param(
+    [Parameter(Mandatory=$true, ParameterSetName='Update')][string]$Plan,
+    [Parameter(Mandatory=$true, ParameterSetName='Verify')][string]$VerifyInstallation,
+    [Parameter(Mandatory=$true, ParameterSetName='Verify')][string]$ExpectedVersion
+)
 $ErrorActionPreference = 'Stop'
 $updatePlan = $null
 $backup = $null
 $replaced = $false
-$logPath = Join-Path (Split-Path -Parent $Plan) 'update.log'
+$logPath = if ($Plan) { Join-Path (Split-Path -Parent $Plan) 'update.log' } else { $null }
 function Write-UpdateLog([string]$Message) {
     Add-Content -LiteralPath $logPath -Value "$(Get-Date -Format o) $Message" -Encoding UTF8
 }
 function Same-Path([string]$Left, [string]$Right) {
     return [string]::Equals([IO.Path]::GetFullPath($Left), [IO.Path]::GetFullPath($Right), [StringComparison]::OrdinalIgnoreCase)
+}
+function Test-InstalledBundle([string]$Folder, [string]$Version, [string]$Profile, [string]$Executable) {
+    $Root = [IO.Path]::GetFullPath($Folder).TrimEnd('\')
+    $Receipt = Join-Path $Root 'cf_bundle_manifest.json'
+    if (-not (Test-Path -LiteralPath $Receipt -PathType Leaf) -or (Get-Item -LiteralPath $Receipt).Length -gt 2MB) {
+        throw 'Installation verification manifest is missing or invalid'
+    }
+    $Bundle = Get-Content -LiteralPath $Receipt -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($Bundle.format -ne 1 -or $Bundle.version -ne $Version -or $Bundle.profile -ne $Profile -or
+        -not $Bundle.files.PSObject.Properties[$Executable]) { throw 'Installed bundle identity does not match the update' }
+    $Entries = @($Bundle.files.PSObject.Properties)
+    if ($Entries.Count -eq 0 -or $Entries.Count -gt 8192) { throw 'Invalid installed bundle file count' }
+    foreach ($Entry in $Entries) {
+        $Relative = $Entry.Name.Replace('/', '\')
+        $Path = [IO.Path]::GetFullPath((Join-Path $Root $Relative))
+        if ([IO.Path]::IsPathRooted($Relative) -or $Relative.Contains(':') -or
+            -not $Path.StartsWith($Root + '\', [StringComparison]::OrdinalIgnoreCase) -or
+            $Entry.Value -notmatch '^[a-f0-9]{64}$' -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+            throw 'Invalid or missing installed bundle file'
+        }
+        if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $Entry.Value) {
+            throw "Installation is incomplete: $($Entry.Name). Run the downloaded installer again."
+        }
+    }
 }
 function Restart-Client {
     if ($updatePlan.mode -eq 'portable' -and $updatePlan.profile -eq 'full') {
@@ -16,6 +45,31 @@ function Restart-Client {
     } else {
         Start-Process -FilePath $updatePlan.target | Out-Null
     }
+}
+if ($PSCmdlet.ParameterSetName -eq 'Verify') {
+    $Receipt = Get-Content -LiteralPath (Join-Path $VerifyInstallation 'cf_bundle_manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($Receipt.profile -notin @('full','qs')) { throw 'Unknown installed client profile' }
+    $RuntimeName = if ($Receipt.profile -eq 'full') { 'CFLink.exe' } else { 'CFLinkQS.exe' }
+    Test-InstalledBundle $VerifyInstallation $ExpectedVersion $Receipt.profile $RuntimeName
+    $Info = New-Object Diagnostics.ProcessStartInfo
+    $Info.FileName = [IO.Path]::GetFullPath((Join-Path $VerifyInstallation $RuntimeName))
+    $Info.Arguments = '--version'
+    $Info.UseShellExecute = $false
+    $Info.CreateNoWindow = $true
+    $Info.RedirectStandardOutput = $true
+    $Info.RedirectStandardError = $true
+    $Process = [Diagnostics.Process]::Start($Info)
+    if (-not $Process.WaitForExit(15000)) { $Process.Kill(); throw 'Native version query timed out' }
+    if ($Process.ExitCode -ne 0) { throw 'Native version query failed' }
+    $NativeBase = $Process.StandardOutput.ReadToEnd().Trim()
+    $Legal = Join-Path $VerifyInstallation 'data/flutter_assets/assets/cf_legal.json'
+    if (Test-Path -LiteralPath $Legal) {
+        $Declared = Get-Content -LiteralPath $Legal -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($Declared.base -ne $NativeBase -or $Declared.version -ne $ExpectedVersion) { throw 'Native executable and interface versions do not agree' }
+    }
+    Write-Output "PASS: $($Receipt.profile) $ExpectedVersion; native base $NativeBase; all recorded file hashes match."
+    Write-Output 'Read-only audit complete; no files or services were changed.'
+    exit 0
 }
 try {
     $updatePlan = Get-Content -LiteralPath $Plan -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -89,7 +143,10 @@ try {
             # The packer exits after spawning the native updater. Wait for that
             # direct child, not its restored tray process, which stays running.
             $children = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($installer.Id) AND Name = '$expectedRuntime'")
-            if ($version -eq $updatePlan.version -and $installer.HasExited -and $children.Count -eq 0) { break }
+            if ($version -eq $updatePlan.version -and $installer.HasExited -and $children.Count -eq 0) {
+                Test-InstalledBundle (Split-Path -Parent $updatePlan.target) $updatePlan.version $updatePlan.profile $expectedRuntime
+                break
+            }
             if ((Get-Date) -gt $deadline) { throw 'The installer did not finish updating. Run the downloaded package again.' }
             Start-Sleep -Seconds 1
         }

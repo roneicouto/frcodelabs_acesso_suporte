@@ -52,6 +52,7 @@ try {
         Move-Item -LiteralPath "$Bundle\rustdesk.exe" -Destination "$Bundle\$AppName.exe" -Force
         Copy-Item -LiteralPath LICENCE -Destination "$Bundle\LICENCE.txt" -Force
         Copy-Item -LiteralPath "$TaskRoot\docs\NOTICE.txt" -Destination $Bundle -Force
+        Invoke-BuildStep 'python' @("$TaskRoot/scripts/stamp-windows-bundle.py", $CurrentProfile)
         Invoke-BuildStep 'python' @('libs/portable/generate.py', '-f', $Bundle, '-o', 'libs/portable', '-e', "$Bundle\$AppName.exe", '-l', '6')
         $PackageName = if ($CurrentProfile -eq 'qs') { "$AppName-$($ClientConfig.version).exe" } else { "$AppName-$($ClientConfig.version)-install.exe" }
         $ReleaseAssetName = if ($CurrentProfile -eq 'qs') { "$($ClientConfig.full_app_name)-Windows-QS.exe" } else { "$($ClientConfig.full_app_name)-Windows-Full-install.exe" }

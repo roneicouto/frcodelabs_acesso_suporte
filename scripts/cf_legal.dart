@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class CfLegalButton extends StatelessWidget {
@@ -13,6 +14,12 @@ class CfLegalButton extends StatelessWidget {
           as Map<String, dynamic>;
       final notice = await rootBundle.loadString('assets/cf_notice.txt');
       final license = await rootBundle.loadString('assets/cf_license.txt');
+      var nativeBase = 'indisponível';
+      try {
+        nativeBase = await bind.mainGetVersion().timeout(const Duration(seconds: 3));
+      } catch (_) {
+        // Keep the license accessible even when native version lookup fails.
+      }
       if (!context.mounted) return;
       await showDialog<void>(
         context: context,
@@ -23,7 +30,8 @@ class CfLegalButton extends StatelessWidget {
             width: 560,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SelectableText('${info['product']}${isQs ? ' QS' : ''} ${info['version']}\n'
-                  '${info['company']}\nBase: RustDesk ${info['base']}\n\n'
+                  '${info['company']}\nBase em execução: RustDesk $nativeBase\n'
+                  'Base esperada: RustDesk ${info['base']}\n\n'
                   'Copyright © 2026 Purslane Tech Pte. Ltd. e colaboradores RustDesk.\n'
                   'Personalização e identidade visual: ${info['company']}.\n\n'
                   'Este software pode ser redistribuído e modificado nos termos da '
@@ -31,6 +39,11 @@ class CfLegalButton extends StatelessWidget {
                   'Código-fonte correspondente: ${info['source_archive']}. '
                   'Esse pacote deve acompanhar a distribuição do aplicativo, '
                   'incluindo as modificações e as instruções de compilação.'),
+              if (nativeBase != info['base']) const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Não foi possível confirmar uma instalação completa. Execute novamente o instalador desta versão.',
+                    style: TextStyle(color: Colors.orangeAccent, fontWeight: FontWeight.w600)),
+              ),
               TextButton(
                 onPressed: () async {
                   final opened = await launchUrl(Uri.parse('https://github.com/rustdesk/rustdesk'));

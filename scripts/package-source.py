@@ -33,6 +33,8 @@ files.update([ROOT / "README.md", ROOT / "LICENCE", ROOT / "assets/id_ed25519.pu
 files.update([ROOT / "AGENTS.md"])
 files.update(SOURCE.glob('src/cf_qs_startup.rs'))
 files.update(SOURCE.glob('src/cf_qs_tray.rs'))
+files.update(SOURCE.glob('src/platform/windows/cf_install_copy.rs'))
+files.update(SOURCE.glob('libs/portable/src/cf_extraction_tests.rs'))
 temporary = output.with_suffix(".tmp.zip")
 forbidden_passwords = [config.get('default_receive_password', ''), config.get('secondary_receive_password', '')]
 connections = connection_replacements(config, ROOT)

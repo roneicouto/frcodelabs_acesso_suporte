@@ -55,6 +55,20 @@ piloto descrito em `VALIDACAO-WINDOWS.md`; os testes locais não substituem esse
 
 ## Procedimento
 
+Para versões Windows a partir de 1.0.22, preserve a geração e a validação de
+`cf_bundle_manifest.json`, a verificação da extração e a publicação dos metadados
+por último. Siga [Validação de atualização Windows](VALIDAR-ATUALIZACAO-WINDOWS.md).
+O módulo `scripts/cf_install_copy.rs` é copiado para o núcleo e precisa acompanhar
+os fontes públicos sanitizados e a preparação Sciter x86.
+
+Nesta correção, `copy_raw_cmd` do Windows delega a cópia dos perfis CF ao módulo
+verificado; os caminhos de instalação e atualização compartilham essa proteção.
+O packer verifica o que foi extraído antes de lançar o cliente. O helper
+`cf_update_windows.ps1` verifica o destino antes de confirmar sucesso e oferece
+auditoria somente leitura. `cf_legal.dart` consulta a base carregada para mostrar
+divergências. Essas alterações são necessárias porque metadados novos, isolados,
+não comprovavam que os binários antigos haviam sido substituídos.
+
 1. Escolha uma release estável no [repositório oficial](https://github.com/rustdesk/rustdesk/releases)
    e leia as notas, principalmente mudanças de segurança, servidor, Flutter e builds.
 2. Crie uma branch/cópia de trabalho independente. Preserve o código e os pacotes
