@@ -8,7 +8,7 @@ class CfServerRoute {
       '$label · ${serverForId(id) == 'novo' ? 'Novo' : 'Antigo'}';
 
   static String connectionId(String input, String selected, {bool changeServer = false}) {
-    if (selected != 'novo' && selected != 'antigo') throw ArgumentError('Servidor inválido');
+    if (selected != 'auto' && selected != 'novo' && selected != 'antigo') throw ArgumentError('Servidor inválido');
     final id = input.replaceAll(' ', '').trim();
     if (id.isEmpty) return '';
     final parts = id.split('@');
@@ -21,4 +21,14 @@ class CfServerRoute {
     }
     return server == 'novo' ? '$body@novo' : body;
   }
+
+  static String? probeId(String input) {
+    final value = input.replaceAll(' ', '').trim();
+    if (!RegExp(r'^\d+(?:/r)?$').hasMatch(value)) return null;
+    return value.split('/').first;
+  }
+
+  static bool matchesPinned(String input, String pinned) =>
+      input.replaceAll(' ', '').trim().split('@').first ==
+      pinned.replaceAll(' ', '').trim().split('@').first;
 }

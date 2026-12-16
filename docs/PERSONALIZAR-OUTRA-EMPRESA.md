@@ -1,6 +1,6 @@
 # Personalizar este projeto para outra empresa
 
-Este guia parte do CF Link 1.0.22, baseado no RustDesk 1.5.5, e mantém o mesmo servidor RustDesk OSS.
+Este guia parte do CF Link 1.0.23, baseado no RustDesk 1.5.5, e mantém o mesmo servidor RustDesk OSS.
 O objetivo é trocar a marca, os identificadores dos aplicativos e os nomes dos
 pacotes, preservando as políticas de conexão já implementadas.
 
@@ -144,8 +144,13 @@ recompilação e condições de uma futura troca de VPS pelo DNS.
 Preserve as regras implementadas em `scripts/cf_link.rs` e nos hooks de preparação:
 
 - Full recebe pelo servidor principal e realiza conexões aos servidores
-  autorizados. Com `legacy_server` configurado, preserve o seletor Novo/Antigo
-  e a separação de históricos/senhas por destino. Consulte
+  autorizados. Com `legacy_server` configurado, preserve o seletor
+  Automático/Novo/Antigo e a separação de históricos/senhas por destino.
+  Automático consulta os dois servidores antes de conectar e pede escolha se
+  o mesmo ID estiver online em ambos. Recentes/favoritos mantêm o destino;
+  senha incorreta ou aprovação recusada não permite tentar outro servidor.
+  O agente deve explicar a necessidade da porta de consulta TCP (ID menos um)
+  em cada servidor. Consulte
   [Migração de servidores](MIGRACAO-SERVIDORES.md). O QS usa somente o principal.
 - QS apenas recebe. No Windows 1.0.19, preserve o botão de instalação
   opcional com serviço, atalhos e bandeja. O modo portátil depende do aplicativo

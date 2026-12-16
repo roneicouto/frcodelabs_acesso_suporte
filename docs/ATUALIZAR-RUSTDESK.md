@@ -128,6 +128,11 @@ compartilhado arbitrariamente: fixe o commit previsto pela nova base.
   sessão, a consulta de presença por servidor e os IDs separados (`@novo`).
   Não reintroduza `validate_peer` com bloqueio indiscriminado de outro servidor
   nem alterne o servidor global ao mudar o seletor. Veja MIGRACAO-SERVIDORES.md.
+- Preserve o modo Automático do Full: consulta paralela e limitada aos dois
+  servidores, cancelamento e escolha explícita para IDs online em ambos.
+  Recentes/favoritos e senhas lembradas fixam o destino. Nunca alterne servidor
+  após senha incorreta ou recusa. A integração usa `queryOnlines` e o evento
+  `callback_query_onlines` existentes, sem exigir geração de uma nova ponte.
 - QS impede conexão de saída e inversão de lados. No modo portátil, encerra
   a disponibilidade ao fechar o aplicativo.
 - Full e QS aceitam a senha padrão de recebimento definida pela marca e a senha

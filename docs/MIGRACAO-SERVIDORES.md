@@ -1,4 +1,4 @@
-# Migração de servidor — CF Link 1.0.20
+# Migração de servidor — CF Link
 
 O servidor novo é o principal para registro e recebimento em todos os pacotes
 recompilados. O QS registra somente nele e continua somente recebendo conexões.
@@ -34,9 +34,30 @@ fontes publicados continuam sanitizados por `scripts/source_privacy.py`.
 
 ## Usar o Full durante a transição
 
-Na área de acesso remoto, escolha **Servidor do cliente: Novo ou Antigo** e
-informe o ID. A escolha vale para a nova sessão; não altera sessões já abertas,
-o servidor de recebimento do Full ou as configurações do serviço.
+Desde 1.0.23, **Servidor do cliente: Automático** é a opção inicial do Full.
+Para um ID numérico novo, o aplicativo consulta a presença nos dois servidores
+em paralelo, antes de iniciar a sessão. Encontrado em apenas um, conecta nesse
+destino. Disponível nos dois, solicita uma escolha; não presume que sejam o
+mesmo computador. Indisponível em ambos, informa o resultado sem iniciar sessão.
+
+As escolhas manuais **Novo/Antigo** continuam disponíveis. A seleção vale para
+a nova sessão; não altera sessões já abertas, o servidor de recebimento do Full
+ou as configurações do serviço. A busca pode ser cancelada. Falta de resposta
+da interface de consulta informa falha e permite tentar novamente ou escolher
+manualmente; não fica consultando indefinidamente.
+
+Recentes, favoritos, seleção do autocomplete e o último ID restaurado mantêm
+seu destino conhecido, sem redirecionar credenciais. Editar o ID libera essa
+fixação; selecionar Automático explicitamente permite pesquisar novamente.
+Senha incorreta, aprovação recusada ou falha de uma sessão não fazem o programa
+tentar outro servidor. A senha padrão continua exigindo digitação.
+
+A consulta usa TCP na porta ID menos um (21115 na configuração padrão) de cada
+servidor. Libere essa porta, além das portas de registro/relay. Cada consulta
+nativa tem limite de oito segundos; servidor inacessível conta como indisponível.
+O limite total de espera da interface é 30 segundos, com novas solicitações
+enquanto a fila nativa estiver ocupada. A consulta informa presença; não valida
+a senha nem comprova que uma sessão remota poderá ser estabelecida.
 
 - Acessos antigos sem sufixo continuam no servidor antigo. Isso preserva o
   destino de recentes, favoritos e senhas já salvas.
@@ -63,9 +84,9 @@ todos permanecerão iguais após o novo registro.
 
 ## Ordem de implantação
 
-1. Instale manualmente o Full 1.0.20 nos computadores dos técnicos antes de
+1. Instale manualmente o Full atual nos computadores dos técnicos antes de
    distribuir o QS novo. Teste um cliente que ainda esteja no servidor antigo.
-2. Em um computador de testes, abra/atualize o QS 1.0.20 e confirme o ID e o
+2. Em um computador de testes, abra/atualize o QS atual e confirme o ID e o
    atendimento pelo servidor novo, por senha temporária, padrão e aprovação.
    Se já existe QS instalado, atualize a instalação pelo atualizador interno
    ou pelo botão **Instalar QS neste computador** do pacote novo. Apenas abrir
@@ -116,7 +137,7 @@ automático para aposentar o legado de clientes CF já existentes.
 
 ## Plataformas e validação
 
-O piloto é Windows Full x64, QS x64 e QS x86 1.0.20. Os fontes desktop macOS
+O piloto atual é Windows Full x64, QS x64 e QS x86 1.0.23. Os fontes desktop macOS
 ficam preparados, mas os DMGs existentes 1.0.2 não recebem esta mudança sem
 recompilação no Mac. Os APKs antigos também não mudam. Windows 7 SP1 depende
 de teste real e não está declarado validado.

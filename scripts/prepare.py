@@ -26,6 +26,28 @@ def write_if_changed(path, text):
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def prepare_legacy_server_selector(connection_page):
+    replace_once(connection_page, "  String selectedConnectionType = 'Connect';", "  String selectedConnectionType = 'Connect';\n  String _cfServer = 'novo';\n  bool get _cfDualServer => bind.mainGetBuildinOption(key: 'cf-dual-server') == 'Y';")
+    replace_once(connection_page, '            _idController.id = lastRemoteId;', '''            _idController.id = lastRemoteId;
+            if (_cfDualServer && lastRemoteId.isNotEmpty) _cfServer = CfServerRoute.serverForId(lastRemoteId);''')
+    replace_once(connection_page, '    var id = _idController.id;\n    connect(context, id,', '''    var id = _idController.id;
+    if (_cfDualServer) id = CfServerRoute.connectionId(id, _cfServer);
+    connect(context, id,''')
+    replace_once(connection_page, '            getConnectionPageTitle(context, false).marginOnly(bottom: 15),', '''            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            if (_cfDualServer) CfServerSelector(value: _cfServer, onChanged: (next) {
+              setState(() {
+                _cfServer = next;
+                _idController.id = CfServerRoute.connectionId(_idController.id, next, changeServer: true);
+              });
+            }),''')
+    replace_once(connection_page, '                      _idController.id = option.id;', '''                      _idController.id = option.id;
+                      if (_cfDualServer) _cfServer = CfServerRoute.serverForId(option.id);''')
+    replace_once(connection_page, '                            _idController.id = v;', '''                            _idController.id = v;
+                            if (_cfDualServer && v.contains('@')) {
+                              setState(() { _cfServer = CfServerRoute.serverForId(v); });
+                            }''')
+
+
 def main():
     config = json.loads((ROOT / "config/client.json").read_text(encoding="utf-8"))
     if (SOURCE / ".git").exists():
@@ -93,29 +115,81 @@ def main():
         "}\n",
     )
     write_if_changed(SOURCE / "src/cf_link.rs", (ROOT / "scripts/cf_link.rs").read_text(encoding="utf-8"))
-    for name in ['cf_server_route.dart', 'cf_servers.dart']:
+    for name in ['cf_server_route.dart', 'cf_servers.dart', 'cf_server_lookup.dart', 'cf_auto_server.dart']:
         write_if_changed(SOURCE / 'flutter/lib' / name, (ROOT / 'scripts' / name).read_text(encoding='utf-8'))
     connection_page = SOURCE / 'flutter/lib/desktop/pages/connection_page.dart'
+    auto_prepared = 'final _cfLookup = cfCreateServerLookup();' in connection_page.read_text(encoding='utf-8')
     replace_once(connection_page, "import '../../common.dart';", "import '../../common.dart';\nimport '../../cf_server_route.dart';\nimport '../../cf_servers.dart';")
-    replace_once(connection_page, "  String selectedConnectionType = 'Connect';", "  String selectedConnectionType = 'Connect';\n  String _cfServer = 'novo';\n  bool get _cfDualServer => bind.mainGetBuildinOption(key: 'cf-dual-server') == 'Y';")
-    replace_once(connection_page, '            _idController.id = lastRemoteId;', '''            _idController.id = lastRemoteId;
-            if (_cfDualServer && lastRemoteId.isNotEmpty) _cfServer = CfServerRoute.serverForId(lastRemoteId);''')
-    replace_once(connection_page, '    var id = _idController.id;\n    connect(context, id,', '''    var id = _idController.id;
+    if not auto_prepared:
+        prepare_legacy_server_selector(connection_page)
+    replace_once(connection_page, "import '../../cf_servers.dart';", "import '../../cf_servers.dart';\nimport '../../cf_server_lookup.dart';\nimport '../../cf_auto_server.dart';")
+    replace_once(connection_page, "  String _cfServer = 'novo';", "  String _cfServer = 'auto';")
+    replace_once(connection_page, "  bool get _cfDualServer => bind.mainGetBuildinOption(key: 'cf-dual-server') == 'Y';", "  bool get _cfDualServer => bind.mainGetBuildinOption(key: 'cf-dual-server') == 'Y';\n  final _cfLookup = cfCreateServerLookup();\n  String? _cfPinnedId;\n  bool _cfLookingUp = false;")
+    replace_once(connection_page,
+        '            if (_cfDualServer && lastRemoteId.isNotEmpty) _cfServer = CfServerRoute.serverForId(lastRemoteId);',
+        '            if (_cfDualServer && lastRemoteId.isNotEmpty) _cfPinnedId = lastRemoteId;')
+    replace_once(connection_page,
+        '                      if (_cfDualServer) _cfServer = CfServerRoute.serverForId(option.id);',
+        "                      if (_cfDualServer) { _cfServer = 'auto'; _cfPinnedId = option.id; }")
+    replace_once(connection_page, '                            _idController.id = v;\n                            if (_cfDualServer',
+        '                            _idController.id = v;\n                            _cfPinnedId = null;\n                            if (_cfDualServer')
+    replace_once(connection_page, '            if (_cfDualServer) CfServerSelector(value: _cfServer, onChanged: (next) {',
+        '            if (_cfDualServer) CfServerSelector(value: _cfServer, busy: _cfLookingUp, onCancel: _cfLookup.cancel, onChanged: (next) {')
+    replace_once(connection_page, '                _cfServer = next;\n                _idController.id = CfServerRoute',
+        '                _cfServer = next;\n                _cfPinnedId = null;\n                _idController.id = CfServerRoute')
+    replace_once(connection_page, '    _idController.dispose();', '    _cfLookup.cancel();\n    _idController.dispose();')
+    previous_connect = '''  void onConnect(
+      {bool isFileTransfer = false,
+      bool isViewCamera = false,
+      bool isTerminal = false,
+      bool isTcpTunneling = false}) {
+    var id = _idController.id;
     if (_cfDualServer) id = CfServerRoute.connectionId(id, _cfServer);
-    connect(context, id,''')
-    replace_once(connection_page, '            getConnectionPageTitle(context, false).marginOnly(bottom: 15),', '''            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
-            if (_cfDualServer) CfServerSelector(value: _cfServer, onChanged: (next) {
-              setState(() {
-                _cfServer = next;
-                _idController.id = CfServerRoute.connectionId(_idController.id, next, changeServer: true);
-              });
-            }),''')
-    replace_once(connection_page, '                      _idController.id = option.id;', '''                      _idController.id = option.id;
-                      if (_cfDualServer) _cfServer = CfServerRoute.serverForId(option.id);''')
-    replace_once(connection_page, '                            _idController.id = v;', '''                            _idController.id = v;
-                            if (_cfDualServer && v.contains('@')) {
-                              setState(() { _cfServer = CfServerRoute.serverForId(v); });
-                            }''')
+    connect(context, id,'''
+    auto_connect = '''  Future<void> onConnect(
+      {bool isFileTransfer = false,
+      bool isViewCamera = false,
+      bool isTerminal = false,
+      bool isTcpTunneling = false,
+      String loginMethod = ''}) async {
+    if (_cfLookingUp) return;
+    final input = _idController.id;
+    final selection = _cfServer;
+    var id = input;
+    if (_cfDualServer) {
+      if (selection != 'auto') {
+        id = CfServerRoute.connectionId(input, selection);
+      } else if (_cfPinnedId != null && CfServerRoute.matchesPinned(input, _cfPinnedId!)) {
+        id = _cfPinnedId!;
+      } else {
+        final probe = CfServerRoute.probeId(input);
+        if (probe == null) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe um ID numérico ou escolha o servidor manualmente.')));
+          return;
+        }
+        setState(() => _cfLookingUp = true);
+        try {
+          final servers = await _cfLookup.find(probe);
+          if (!mounted || _idController.id != input || _cfServer != selection) return;
+          final server = await cfChooseLocatedServer(context, servers);
+          if (!mounted || server == null || _idController.id != input || _cfServer != selection) return;
+          id = CfServerRoute.connectionId(input, server);
+          _cfPinnedId = id;
+        } on CfLookupCancelled {
+          return;
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível consultar os dois servidores. Tente novamente ou escolha o servidor manualmente.')));
+          return;
+        } finally {
+          if (mounted) setState(() => _cfLookingUp = false);
+        }
+      }
+    }
+    if (!mounted) return;
+    connect(context, id, loginMethod: loginMethod,'''
+    replace_once(connection_page, previous_connect, auto_connect)
+    replace_once(connection_page, "          proc: () => connect(context, _idController.id,\n              loginMethod: 'request-approval',",
+        "          proc: () => onConnect(\n              loginMethod: 'request-approval',")
     peer_card = SOURCE / 'flutter/lib/common/widgets/peer_card.dart'
     replace_once(peer_card, "import 'package:flutter/material.dart';", "import 'package:flutter/material.dart';\nimport '../../cf_server_route.dart';")
     text = peer_card.read_text(encoding='utf-8')
@@ -242,6 +316,27 @@ def main():
     # rsplitn keeps bracketed IPv6 hosts intact; the port is now index zero.
     replace_once(client, '        let port: u16 = tmp[1].parse()?;', '        let port: u16 = tmp[0].parse()?;')
     replace_once(client, '        let online_server = format!("{}:{}", tmp[0], port - 1);', '        let online_server = format!("{}:{}", tmp[1], port - 1);')
+    previous_online_loop = '''            for (server, pairs) in groups {
+                let real_ids = pairs.iter().map(|(_, id)| id.clone()).collect();
+                let (found, _) = query_online_states_on_server(&real_ids, timeout, Some(&server)).await
+                    .unwrap_or_default();
+                for (stored, id) in pairs {
+                    if found.contains(&id) { online.push(stored); } else { offline.push(stored); }
+                }
+            }'''
+    parallel_online_loop = '''            let queries = groups.into_iter().map(|(server, pairs)| async move {
+                let real_ids = pairs.iter().map(|(_, id)| id.clone()).collect();
+                let found = hbb_common::tokio::time::timeout(std::time::Duration::from_secs(8),
+                    query_online_states_on_server(&real_ids, timeout, Some(&server))).await
+                    .ok().and_then(|result| result.ok()).map(|(found, _)| found).unwrap_or_default();
+                (pairs, found)
+            });
+            for (pairs, found) in hbb_common::futures::future::join_all(queries).await {
+                for (stored, id) in pairs {
+                    if found.contains(&id) { online.push(stored); } else { offline.push(stored); }
+                }
+            }'''
+    write_if_changed(client, client.read_text(encoding='utf-8').replace(previous_online_loop, parallel_online_loop))
     replace_once(client, '''    async fn query_online_states_(
         ids: &Vec<String>,
         timeout: std::time::Duration,
@@ -254,10 +349,14 @@ def main():
             let groups = crate::cf_link::online_groups(ids);
             let mut online = Vec::new();
             let mut offline = Vec::new();
-            for (server, pairs) in groups {
+            let queries = groups.into_iter().map(|(server, pairs)| async move {
                 let real_ids = pairs.iter().map(|(_, id)| id.clone()).collect();
-                let (found, _) = query_online_states_on_server(&real_ids, timeout, Some(&server)).await
-                    .unwrap_or_default();
+                let found = hbb_common::tokio::time::timeout(std::time::Duration::from_secs(8),
+                    query_online_states_on_server(&real_ids, timeout, Some(&server))).await
+                    .ok().and_then(|result| result.ok()).map(|(found, _)| found).unwrap_or_default();
+                (pairs, found)
+            });
+            for (pairs, found) in hbb_common::futures::future::join_all(queries).await {
                 for (stored, id) in pairs {
                     if found.contains(&id) { online.push(stored); } else { offline.push(stored); }
                 }
