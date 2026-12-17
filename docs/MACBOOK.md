@@ -11,7 +11,7 @@ esses testes. Não foi executada uma compilação macOS no Windows.
 
 ## Estado atual e novidades a levar para o Mac
 
-Este guia considera os fontes da personalização **1.0.16**. Os DMGs publicados
+Este guia considera os fontes da personalização **1.0.17**. Os DMGs publicados
 até esta revisão continuam em **1.0.2**: eles não recebem recursos novos apenas
 porque o código ou a tag de uma release mudou. Recompile e valide no Mac.
 
@@ -64,7 +64,7 @@ bash scripts/setup-macos.sh
 bash scripts/build-macos.sh both
 ```
 
-Também é possível usar o arquivo de código-fonte: extraia `FRCodeLabs-1.0.16-source.zip`,
+Também é possível usar o arquivo de código-fonte: extraia `FRCodeLabs-1.0.17-source.zip`,
 entre na pasta `fr-code-labs` e, **antes do setup**, informe na cópia privada os
 campos `default_receive_password`, `id_server` e `relay_server` de
 `config/client.json` e a chave pública em `assets/id_ed25519.pub`. Os ZIPs

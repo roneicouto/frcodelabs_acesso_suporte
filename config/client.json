@@ -1,7 +1,7 @@
 {
   "product": "FR CODE LABS",
   "company": "FR CODE LABS",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "default_receive_password": "",
   "secondary_receive_password": "",
   "update_repository": "roneicouto/frcodelabs-releases",
