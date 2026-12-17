@@ -36,6 +36,9 @@ jobs:
       FR_PUBLIC_KEY: ${{ secrets.FR_PUBLIC_KEY }}
       FR_DEFAULT_PASSWORD: ${{ secrets.FR_DEFAULT_PASSWORD }}
       FR_SECONDARY_PASSWORD: ${{ secrets.FR_SECONDARY_PASSWORD }}
+      FR_LEGACY_ID_SERVER: ${{ secrets.FR_LEGACY_ID_SERVER }}
+      FR_LEGACY_RELAY_SERVER: ${{ secrets.FR_LEGACY_RELAY_SERVER }}
+      FR_LEGACY_PUBLIC_KEY: ${{ secrets.FR_LEGACY_PUBLIC_KEY }}
     steps:
       - name: Free runner disk space
         run: |

@@ -49,7 +49,7 @@ function Restart-Client {
 if ($PSCmdlet.ParameterSetName -eq 'Verify') {
     $Receipt = Get-Content -LiteralPath (Join-Path $VerifyInstallation 'cf_bundle_manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($Receipt.profile -notin @('full','qs')) { throw 'Unknown installed client profile' }
-    $RuntimeName = if ($Receipt.profile -eq 'full') { 'CFLink.exe' } else { 'CFLinkQS.exe' }
+    $RuntimeName = if ($Receipt.profile -eq 'full') { 'FRCodeLabs.exe' } else { 'FRCodeLabsQS.exe' }
     Test-InstalledBundle $VerifyInstallation $ExpectedVersion $Receipt.profile $RuntimeName
     $Info = New-Object Diagnostics.ProcessStartInfo
     $Info.FileName = [IO.Path]::GetFullPath((Join-Path $VerifyInstallation $RuntimeName))

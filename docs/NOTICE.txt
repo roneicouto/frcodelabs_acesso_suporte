@@ -1,5 +1,5 @@
 FR CODE LABS / FR CODE LABS QS - FR CODE LABS
-Versão da personalização: 1.0.15
+Versão da personalização: 1.0.16
 Base: RustDesk 1.5.5, https://github.com/rustdesk/rustdesk/tree/1.5.5
 
 Este aplicativo é uma versão modificada de RustDesk. Os créditos e a licença

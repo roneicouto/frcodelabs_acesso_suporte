@@ -36,6 +36,9 @@ jobs:
       FR_PUBLIC_KEY: ${{ secrets.FR_PUBLIC_KEY }}
       FR_DEFAULT_PASSWORD: ${{ secrets.FR_DEFAULT_PASSWORD }}
       FR_SECONDARY_PASSWORD: ${{ secrets.FR_SECONDARY_PASSWORD }}
+      FR_LEGACY_ID_SERVER: ${{ secrets.FR_LEGACY_ID_SERVER }}
+      FR_LEGACY_RELAY_SERVER: ${{ secrets.FR_LEGACY_RELAY_SERVER }}
+      FR_LEGACY_PUBLIC_KEY: ${{ secrets.FR_LEGACY_PUBLIC_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,7 +52,7 @@ jobs:
 
       - name: Install macOS build dependencies
         run: |
-          brew install autoconf autoconf-archive automake libtool cmake ninja pkg-config llvm nasm yasm
+          brew install autoconf autoconf-archive automake libtool cmake ninja pkg-config llvm nasm yasm gnu-sed
           sudo ln -sf "$(brew --prefix libtool)/bin/glibtoolize" /opt/homebrew/bin/libtoolize 2>/dev/null || true
           sudo ln -sf "$(brew --prefix libtool)/bin/glibtoolize" /usr/local/bin/libtoolize 2>/dev/null || true
           echo "/opt/homebrew/opt/libtool/libexec/gnubin" >> $GITHUB_PATH

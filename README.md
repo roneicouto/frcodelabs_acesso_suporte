@@ -1,6 +1,6 @@
 # FR CODE LABS — Suporte Remoto
 
-Cliente de suporte remoto personalizado da **FR CODE LABS** (versão `1.0.15`), baseado no RustDesk OSS 1.5.0.
+Cliente de suporte remoto personalizado da **FR CODE LABS** (versão `1.0.16`), baseado no RustDesk OSS 1.5.5.
 Servidor ID, Relay e chave pública Ed25519 injetados em tempo de compilação via GitHub Secrets e ofuscados no binário.
 
 ## Perfis
@@ -51,7 +51,7 @@ recursos da interface Flutter não são automaticamente herdados pela interface 
 
 ## Configuração Fixa de Segurança e Senha Padrão
 
-- Servidor Rendezvous/ID e Relay Server: injetados via Secrets (`FR_ID_SERVER` e `FR_RELAY_SERVER`) e ofuscados no binário.
+- Servidor Rendezvous/ID e Relay Server: injetados via Secrets (`FR_ID_SERVER` e `FR_RELAY_SERVER`) e ofuscados no binário (com suporte opcional a `FR_LEGACY_ID_SERVER`, `FR_LEGACY_RELAY_SERVER` e `FR_LEGACY_PUBLIC_KEY` durante migração de servidor).
 - Criptografia: Chave pública Ed25519 incorporada no binário.
 - Senhas fixas de recebimento (`FR_DEFAULT_PASSWORD` e `FR_SECONDARY_PASSWORD`): permitem acesso de suporte além da senha temporária de 8 dígitos e da aprovação local (sem envio automático nas conexões de saída).
 - A tela de configurações de rede e servidor fica oculta para os usuários.
@@ -62,7 +62,7 @@ recursos da interface Flutter não são automaticamente herdados pela interface 
 Os aplicativos **Full** e **QS** verificam atualizações exclusivamente no repositório público da **FR CODE LABS** configurado em `config/client.json` (`"update_repository": "roneicouto/frcodelabs-releases"`):
 - Nunca consultam nem instalam pacotes do repositório oficial do RustDesk nem do CFLink.
 - No Windows, validam tamanho e hash `SHA-256` do pacote antes de aplicar a atualização automática (tanto no modo portátil quanto no modo instalado).
-- Para publicar uma nova versão no auto-update, crie uma Release (ex.: tag `v1.0.15`) no repositório público `https://github.com/roneicouto/frcodelabs-releases` anexando os pacotes gerados em `dist/`:
+- Para publicar uma nova versão no auto-update, crie uma Release (ex.: tag `v1.0.16`) no repositório público `https://github.com/roneicouto/frcodelabs-releases` anexando os pacotes gerados em `dist/`:
   - `FRCodeLabs-Windows-Full-install.exe`
   - `FRCodeLabs-Windows-QS.exe`
   - `FRCodeLabs-Windows-QS-x86.exe`
@@ -70,12 +70,12 @@ Os aplicativos **Full** e **QS** verificam atualizações exclusivamente no repo
   - `FRCodeLabs-macOS-QS-arm64.dmg`
   - `FRCodeLabs-Linux-Full-amd64.deb`
   - `FRCodeLabs-Linux-QS-amd64.deb`
-  - `FRCodeLabs-1.0.15-source.zip`, `FRCodeLabs-1.0.15-qs-x86-source.zip`, `SHA256SUMS.txt` e `release-manifest.json`
+  - `FRCodeLabs-1.0.16-source.zip`, `FRCodeLabs-1.0.16-qs-x86-source.zip`, `SHA256SUMS.txt` e `release-manifest.json`
 
 ## Identidade Visual e Paleta
 
 - **Empresa**: FR CODE LABS
-- **Produto**: FR CODE LABS / FR CODE LABS QS (Versão `1.0.15`)
+- **Produto**: FR CODE LABS / FR CODE LABS QS (Versão `1.0.16`)
 - **Símbolo**: [branding/cf-link-symbol.png](branding/cf-link-symbol.png)
 - **Wordmark**: [branding/cf-link-wordmark.png](branding/cf-link-wordmark.png)
 - **Paleta de Cores**:
@@ -91,9 +91,9 @@ Os aplicativos **Full** e **QS** verificam atualizações exclusivamente no repo
 
 O repositório inclui workflows prontos do GitHub Actions em `.github/workflows/`:
 
-- `.github/workflows/build-windows.yml`: compila automaticamente no ambiente Windows os executáveis `FRCodeLabs-1.0.15-install.exe` (`FRCodeLabs-Windows-Full-install.exe`), `FRCodeLabsQS-1.0.15.exe` (`FRCodeLabs-Windows-QS.exe`) e `FRCodeLabsQS-1.0.15-x86.exe` (`FRCodeLabs-Windows-QS-x86.exe`).
+- `.github/workflows/build-windows.yml`: compila automaticamente no ambiente Windows os executáveis `FRCodeLabs-1.0.16-install.exe` (`FRCodeLabs-Windows-Full-install.exe`), `FRCodeLabsQS-1.0.16.exe` (`FRCodeLabs-Windows-QS.exe`) e `FRCodeLabsQS-1.0.16-x86.exe` (`FRCodeLabs-Windows-QS-x86.exe`).
 - `.github/workflows/build-macos.yml`: compila automaticamente no ambiente macOS os instaladores DMG e pacotes `.app` para Apple Silicon e Intel.
-- `.github/workflows/build-linux.yml`: compila automaticamente no ambiente Linux (`ubuntu-22.04` para máxima compatibilidade com Debian, Ubuntu e Linux Mint) os pacotes `.deb` `FRCodeLabs-1.0.15-amd64.deb` (`FRCodeLabs-Linux-Full-amd64.deb`) e `FRCodeLabsQS-1.0.15-amd64.deb` (`FRCodeLabs-Linux-QS-amd64.deb`).
+- `.github/workflows/build-linux.yml`: compila automaticamente no ambiente Linux (`ubuntu-22.04` para máxima compatibilidade com Debian, Ubuntu e Linux Mint) os pacotes `.deb` `FRCodeLabs-1.0.16-amd64.deb` (`FRCodeLabs-Linux-Full-amd64.deb`) e `FRCodeLabsQS-1.0.16-amd64.deb` (`FRCodeLabs-Linux-QS-amd64.deb`).
 
 Para disparar a compilação:
 Basta acessar a aba **Actions** no GitHub e rodar o workflow desejado via `workflow_dispatch` (manualmente) ou criando uma tag/push.
@@ -110,9 +110,9 @@ No Windows com Python, Git, Flutter 3.24.5 e Visual Studio C++ instalados:
 ```
 
 Saídas geradas em `dist/windows/`:
-- `dist/windows/FRCodeLabs-1.0.15-install.exe` e `dist/windows/FRCodeLabs-Windows-Full-install.exe`: instalador Full.
-- `dist/windows/FRCodeLabsQS-1.0.15.exe` e `dist/windows/FRCodeLabs-Windows-QS.exe`: executável único QS x64, sem instalação.
-- `dist/windows/FRCodeLabsQS-1.0.15-x86.exe` e `dist/windows/FRCodeLabs-Windows-QS-x86.exe`: executável único QS x86 (Sciter).
+- `dist/windows/FRCodeLabs-1.0.16-install.exe` e `dist/windows/FRCodeLabs-Windows-Full-install.exe`: instalador Full.
+- `dist/windows/FRCodeLabsQS-1.0.16.exe` e `dist/windows/FRCodeLabs-Windows-QS.exe`: executável único QS x64, sem instalação.
+- `dist/windows/FRCodeLabsQS-1.0.16-x86.exe` e `dist/windows/FRCodeLabs-Windows-QS-x86.exe`: executável único QS x86 (Sciter).
 
 ### macOS (Apple Silicon / Intel)
 
@@ -124,8 +124,8 @@ bash scripts/build-macos.sh both
 ```
 
 Saídas geradas em `dist/macos/`:
-- `dist/macos/FRCodeLabs-1.0.15-<arch>.dmg` e `dist/macos/FRCodeLabs-macOS-Full-<arch>.dmg`
-- `dist/macos/FRCodeLabsQS-1.0.15-<arch>.dmg` e `dist/macos/FRCodeLabs-macOS-QS-<arch>.dmg`
+- `dist/macos/FRCodeLabs-1.0.16-<arch>.dmg` e `dist/macos/FRCodeLabs-macOS-Full-<arch>.dmg`
+- `dist/macos/FRCodeLabsQS-1.0.16-<arch>.dmg` e `dist/macos/FRCodeLabs-macOS-QS-<arch>.dmg`
 
 ### Linux (Debian / Ubuntu / Linux Mint)
 
@@ -138,8 +138,8 @@ python3 scripts/verify-linux.py both
 ```
 
 Saídas geradas em `dist/linux/`:
-- `dist/linux/FRCodeLabs-1.0.15-amd64.deb` e `dist/linux/FRCodeLabs-Linux-Full-amd64.deb`: instalador Full com serviço `frcodelabs.service` (`systemd`).
-- `dist/linux/FRCodeLabsQS-1.0.15-amd64.deb` e `dist/linux/FRCodeLabs-Linux-QS-amd64.deb`: pacote QS sem serviço em segundo plano.
+- `dist/linux/FRCodeLabs-1.0.16-amd64.deb` e `dist/linux/FRCodeLabs-Linux-Full-amd64.deb`: instalador Full com serviço `frcodelabs.service` (`systemd`).
+- `dist/linux/FRCodeLabsQS-1.0.16-amd64.deb` e `dist/linux/FRCodeLabs-Linux-QS-amd64.deb`: pacote QS sem serviço em segundo plano.
 
 Para instalar no Debian / Ubuntu / Linux Mint:
 
@@ -157,5 +157,5 @@ Conforme a licença AGPLv3 do RustDesk, ao distribuir os binários executáveis 
 python3 scripts/package-source.py
 ```
 
-Gera o arquivo `dist/FRCodeLabs-1.0.15-source.zip` (ou `dist/FRCodeLabs-1.0.15-qs-x86-source.zip` com `--variant qs-x86`).
+Gera o arquivo `dist/FRCodeLabs-1.0.16-source.zip` (ou `dist/FRCodeLabs-1.0.16-qs-x86-source.zip` com `--variant qs-x86`).
 Créditos preservados em `LICENCE` e `docs/NOTICE.txt`.
