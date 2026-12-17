@@ -59,7 +59,7 @@ def inspect_profile(profile: str):
         if profile == "qs":
             assert b"allow-only-conn-window-open" in so_bytes, "Expected QS restriction in librustdesk.so"
         else:
-            assert b"only connects to IDs on the company server" in so_bytes, "Expected Full connection policy in librustdesk.so"
+            assert "FR CODE LABS só permite acessar IDs dos servidores autorizados".encode("utf-8") in so_bytes, "Expected Full connection policy in librustdesk.so"
 
     print(f"{profile}: {deb_path.name} verified (package={pkg_name}, version={version}, arch={arch})")
 
